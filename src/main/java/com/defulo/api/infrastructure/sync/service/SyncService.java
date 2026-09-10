@@ -5,6 +5,10 @@ import com.defulo.api.features.evento.model.TipoEvento;
 import com.defulo.api.features.evento.repository.EventoRepository;
 import com.defulo.api.features.fazenda.model.Fazenda;
 import com.defulo.api.features.fazenda.repository.FazendaRepository;
+import com.defulo.api.features.inspecao.model.EstagioFenologico;
+import com.defulo.api.features.inspecao.model.InspecaoCampo;
+import com.defulo.api.features.inspecao.model.NivelInfestacao;
+import com.defulo.api.features.inspecao.repository.InspecaoRepository;
 import com.defulo.api.features.produtor.model.Produtor;
 import com.defulo.api.features.produtor.repository.ProdutorRepository;
 import com.defulo.api.features.talhao.model.Talhao;
@@ -42,6 +46,7 @@ public class SyncService {
     private final FazendaRepository fazendaRepository;
     private final TalhaoRepository talhaoRepository;
     private final EventoRepository eventoRepository;
+    private final InspecaoRepository inspecaoRepository;
     private final ProdutorRepository produtorRepository;
     private final SyncIdMappingRepository syncIdMappingRepository;
 
@@ -50,6 +55,8 @@ public class SyncService {
     private static final String ENTITY_FAZENDA = "FAZENDA";
     private static final String ENTITY_TALHAO  = "TALHAO";
     private static final String ENTITY_EVENTO  = "EVENTO";
+    private static final String ENTITY_INSPECAO = "INSPECAO";
+    private static final String ENTITY_INSPECAO_FITOSSANITARIA = "INSPECAO_FITOSSANITARIA";
 
     // ═══════════════════════════════════════════════════════════════════════════
     // PUSH SYNC
@@ -176,6 +183,7 @@ public class SyncService {
             case ENTITY_FAZENDA -> createFazenda(payload);
             case ENTITY_TALHAO  -> createTalhao(payload, deviceId);
             case ENTITY_EVENTO  -> createEvento(payload, deviceId);
+            case ENTITY_INSPECAO, ENTITY_INSPECAO_FITOSSANITARIA -> createInspecao(payload, deviceId, localId);
             default -> throw new IllegalArgumentException("Tipo de entidade desconhecido para CREATE: " + entityType);
         };
     }
@@ -248,6 +256,45 @@ public class SyncService {
         return eventoRepository.save(evento).getId();
     }
 
+    private Long createInspecao(Map<String, Object> payload, String deviceId, String localId) {
+        Long talhaoId = resolveTalhaoId(payload, deviceId);
+        Long fazendaId = resolveFazendaId(payload, deviceId);
+        Talhao talhao = talhaoRepository.findById(talhaoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Talhão não encontrado: " + talhaoId));
+        Fazenda fazenda = fazendaRepository.findById(fazendaId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fazenda não encontrada: " + fazendaId));
+
+        Optional<InspecaoCampo> existente = inspecaoRepository.findByLocalId(localId);
+        if (existente.isPresent()) {
+            return existente.get().getId();
+        }
+
+        InspecaoCampo inspecao = new InspecaoCampo();
+        inspecao.setLocalId(localId);
+        inspecao.setDeviceId(deviceId);
+        inspecao.setTalhao(talhao);
+        inspecao.setFazenda(fazenda);
+        if (payload.get("estagioFenologico") != null) {
+            inspecao.setEstagioFenologico(EstagioFenologico.valueOf(getString(payload, "estagioFenologico")));
+        } else {
+            inspecao.setEstagioFenologico(EstagioFenologico.VEGETATIVO);
+        }
+        if (payload.get("nivelInfestacao") != null) {
+            inspecao.setNivelInfestacao(NivelInfestacao.valueOf(getString(payload, "nivelInfestacao")));
+        } else {
+            inspecao.setNivelInfestacao(NivelInfestacao.AUSENTE);
+        }
+        inspecao.setObservacoesTecnicas(getString(payload, "observacoesTecnicas"));
+        inspecao.setRecomendacaoManejo(getString(payload, "recomendacaoManejo"));
+        inspecao.setLatitude(getString(payload, "latitude"));
+        inspecao.setLongitude(getString(payload, "longitude"));
+        if (fazenda.getProdutor() != null && fazenda.getProdutor().getUsuario() != null) {
+            inspecao.setEngenheiro(fazenda.getProdutor().getUsuario());
+        }
+
+        return inspecaoRepository.save(inspecao).getId();
+    }
+
     // ─── UPDATE ────────────────────────────────────────────────────────────────
 
     private Long executeUpdate(String entityType, Map<String, Object> payload, String localId, String deviceId) {
@@ -256,8 +303,20 @@ public class SyncService {
             case ENTITY_FAZENDA -> updateFazenda(payload);
             case ENTITY_TALHAO  -> updateTalhao(payload);
             case ENTITY_EVENTO  -> updateEvento(payload);
+            case ENTITY_INSPECAO, ENTITY_INSPECAO_FITOSSANITARIA -> updateInspecao(payload);
             default -> throw new IllegalArgumentException("Tipo de entidade desconhecido para UPDATE: " + entityType);
         };
+    }
+
+    private Long updateInspecao(Map<String, Object> payload) {
+        Long id = getLong(payload, "id");
+        InspecaoCampo inspecao = inspecaoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Inspeção não encontrada: " + id));
+
+        if (payload.get("observacoesTecnicas") != null) inspecao.setObservacoesTecnicas(getString(payload, "observacoesTecnicas"));
+        if (payload.get("recomendacaoManejo")  != null) inspecao.setRecomendacaoManejo(getString(payload, "recomendacaoManejo"));
+
+        return inspecaoRepository.save(inspecao).getId();
     }
 
     private Long updateFazenda(Map<String, Object> payload) {
@@ -312,6 +371,7 @@ public class SyncService {
             case ENTITY_FAZENDA -> deleteSeExistir(fazendaRepository, id, entityType);
             case ENTITY_TALHAO  -> deleteSeExistir(talhaoRepository, id, entityType);
             case ENTITY_EVENTO  -> deleteSeExistir(eventoRepository, id, entityType);
+            case ENTITY_INSPECAO, ENTITY_INSPECAO_FITOSSANITARIA -> deleteSeExistir(inspecaoRepository, id, entityType);
             default -> throw new IllegalArgumentException("Tipo de entidade desconhecido para DELETE: " + entityType);
         }
     }
@@ -363,6 +423,10 @@ public class SyncService {
         // Eventos modificados
         eventoRepository.findByDataAtualizacaoAfter(sinceTime)
                 .forEach(e -> items.add(toSyncPullItem(e)));
+
+        // Inspeções modificadas
+        inspecaoRepository.findByAtualizadoEmAfter(sinceTime)
+                .forEach(i -> items.add(toSyncPullItem(i)));
 
         SyncPullResponseDTO response = new SyncPullResponseDTO();
         response.setItems(items);
@@ -430,6 +494,26 @@ public class SyncService {
         item.setUpdatedAt(e.getDataAtualizacao() != null ? e.getDataAtualizacao().toString() : null);
         return item;
     }
+
+    private SyncPullItemDTO toSyncPullItem(InspecaoCampo i) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id",                  i.getId());
+        data.put("fazendaId",           i.getFazenda()  != null ? i.getFazenda().getId()  : null);
+        data.put("talhaoId",            i.getTalhao()   != null ? i.getTalhao().getId()   : null);
+        data.put("estagioFenologico",   i.getEstagioFenologico() != null ? i.getEstagioFenologico().name() : null);
+        data.put("nivelInfestacao",     i.getNivelInfestacao()   != null ? i.getNivelInfestacao().name()   : null);
+        data.put("observacoesTecnicas", i.getObservacoesTecnicas());
+        data.put("recomendacaoManejo",  i.getRecomendacaoManejo());
+
+        SyncPullItemDTO item = new SyncPullItemDTO();
+        item.setRemoteId(i.getId());
+        item.setEntityType(ENTITY_INSPECAO_FITOSSANITARIA);
+        item.setOperation("UPDATE");
+        item.setData(data);
+        item.setUpdatedAt(i.getAtualizadoEm() != null ? i.getAtualizadoEm().toString() : null);
+        return item;
+    }
+
 
     // ═══════════════════════════════════════════════════════════════════════════
     // STATUS DE SYNC

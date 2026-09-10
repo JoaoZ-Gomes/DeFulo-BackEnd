@@ -76,4 +76,8 @@ public interface InspecaoRepository extends JpaRepository<InspecaoCampo, Long> {
             @Param("nivelAlto") NivelInfestacao nivelAlto,
             @Param("nivelCritico") NivelInfestacao nivelCritico
     );
+
+    /** Busca inspeções atualizadas após o timestamp informado (pull sync). */
+    java.util.List<InspecaoCampo> findByAtualizadoEmAfter(java.time.LocalDateTime since);
 }
+
