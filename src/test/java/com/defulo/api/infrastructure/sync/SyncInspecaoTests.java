@@ -3,19 +3,7 @@ package com.defulo.api.infrastructure.sync;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
-
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.defulo.api.PostgresTestConfig;
 import com.defulo.api.features.engenheiro.model.Engenheiro;
 import com.defulo.api.features.inspecao.repository.InspecaoRepository;
 import com.defulo.api.features.talhao.model.Talhao;
@@ -27,9 +15,22 @@ import com.defulo.api.infrastructure.sync.dto.SyncItemDTO;
 import com.defulo.api.infrastructure.sync.dto.SyncItemResponseDTO;
 import com.defulo.api.infrastructure.sync.dto.SyncPushRequestDTO;
 import com.defulo.api.infrastructure.sync.service.SyncService;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
-@ActiveProfiles("dev")
+@Import(PostgresTestConfig.class)
+@ActiveProfiles({"test", "dev"})
 @Transactional
 class SyncInspecaoTests {
 
