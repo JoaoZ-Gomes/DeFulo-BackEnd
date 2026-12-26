@@ -1,8 +1,11 @@
 package com.defulo.api.features.inspecao.dto.request;
 
+import com.defulo.api.features.inspecao.model.Amostragem;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -26,6 +29,7 @@ import java.util.List;
  * @param latitude  Coordenada GPS (coletada via satélite, sem internet)
  * @param longitude Coordenada GPS
  * @param fotoBase64 Foto codificada em Base64 (opcional — null se não houver)
+ * @param amostragens Contagens por praga (opcional)
  * @param createdAt Timestamp de criação no dispositivo (ISO 8601 UTC)
  */
 public record InspecaoSyncRequestDTO(
@@ -61,6 +65,9 @@ public record InspecaoSyncRequestDTO(
 
         /** Foto em Base64 — opcional. Null se o agrônomo não fotografou. */
         String fotoBase64,
+
+        @Size(max = 20, message = "O laudo aceita até 20 amostragens.")
+        List<@NotNull(message = "Amostragem inválida.") @Valid Amostragem> amostragens,
 
         OffsetDateTime createdAt
 ) {}

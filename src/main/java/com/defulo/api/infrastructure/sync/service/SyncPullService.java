@@ -159,6 +159,7 @@ public class SyncPullService {
         data.put("latitude", i.getLatitude());
         data.put("longitude", i.getLongitude());
         data.put("fotoUrl", i.getFotoUrl());
+        data.put("amostragens", i.getAmostragens());
         data.put("responsavelNome", i.getEngenheiro().getNome());
         data.put("responsavelCrea", i.getEngenheiro().getCrea());
         data.put("dataInspecao", DataHora.emUtc(i.getDataInspecao()));

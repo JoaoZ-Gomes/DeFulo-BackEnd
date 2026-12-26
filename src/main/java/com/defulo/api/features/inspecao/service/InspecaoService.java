@@ -99,6 +99,7 @@ public class InspecaoService {
         inspecao.setRecomendacaoManejo(dto.recomendacaoManejo());
         inspecao.setLatitude(dto.latitude());
         inspecao.setLongitude(dto.longitude());
+        inspecao.setAmostragens(dto.amostragens());
         inspecao.setDataInspecao(
                 dto.createdAt() != null ? DataHora.doAparelho(dto.createdAt()) : LocalDateTime.now());
         if (dto.fotoBase64() != null && !dto.fotoBase64().isBlank()) {

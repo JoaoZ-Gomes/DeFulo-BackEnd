@@ -21,6 +21,7 @@ public class InspecaoMapper {
                 entity.getLatitude(),
                 entity.getLongitude(),
                 entity.getFotoUrl(),
+                entity.getAmostragens(),
                 entity.getTalhao().getId(),
                 entity.getFazenda().getId(),
                 entity.getEngenheiro().getId(),
