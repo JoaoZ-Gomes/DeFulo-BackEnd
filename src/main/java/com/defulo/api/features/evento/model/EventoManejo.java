@@ -41,6 +41,18 @@ public class EventoManejo {
     @Column(name = "quantidade_unidade", length = 20)
     private String quantidadeUnidade;
 
+    /** Quantidade como a pessoa escreveu no app (ex: "20mm", "2 sacos/ha"). */
+    @Column(name = "quantidade_informada", length = 100)
+    private String quantidadeInformada;
+
+    /** Quem executou a atividade; pode não ser usuário do sistema. */
+    @Column(length = 100)
+    private String responsavel;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private StatusEvento status;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "talhao_id")
     private Talhao talhao;

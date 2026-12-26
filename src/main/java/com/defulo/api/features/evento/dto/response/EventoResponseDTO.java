@@ -1,5 +1,6 @@
 package com.defulo.api.features.evento.dto.response;
 
+import com.defulo.api.features.evento.model.StatusEvento;
 import com.defulo.api.features.evento.model.TipoEvento;
 import java.time.LocalDateTime;
 
@@ -17,6 +18,10 @@ public record EventoResponseDTO(
 
         Double quantidadeValor,
         String quantidadeUnidade,
+        String quantidadeInformada,
+
+        String responsavel,
+        StatusEvento status,
 
         Long talhaoId,
         String talhaoNumero,
