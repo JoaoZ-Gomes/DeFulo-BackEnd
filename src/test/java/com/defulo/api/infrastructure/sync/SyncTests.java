@@ -233,6 +233,29 @@ class SyncTests extends ApiTestBase {
         chamar(PUT, "/api/usuarios/" + dono.getId(), dono, Map.of("crea", "BA-1")).andExpect(status().isBadRequest());
     }
 
+    @Test
+    void laudoLevaAAmostragemERecusaAIncompleta() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+        var engenheiro = engenheiro();
+        var amostragem = Map.of("praga", "Trips", "unidade", "insetos por folha",
+                "contagens", List.of(0, 2.5, 4), "nivelDeControle", 2);
+        Map<String, Object> laudo = Map.of("talhaoId", talhao.getId(), "fazendaId", talhao.getFazenda().getId());
+
+        var completo = new java.util.HashMap<>(laudo);
+        completo.put("amostragens", List.of(amostragem));
+        push(engenheiro, item("INSPECAO_FITOSSANITARIA", "CREATE", uuid(), completo));
+        var recebida = laudoNoPull(dono, "1970-01-01T00:00:00Z").get("amostragens").get(0);
+        assertThat(recebida.get("contagens")).hasSize(3);
+        assertThat(recebida.get("nivelDeControle").asDouble()).isEqualTo(2);
+        get("/api/inspecoes/por-talhao/" + talhao.getId(), engenheiro)
+                .andExpect(jsonPath("$.content[0].amostragens[0].praga").value("Trips"));
+
+        completo.put("amostragens", List.of(Map.of("praga", "Trips", "unidade", "insetos", "contagens", List.of(1))));
+        var recusado = push(engenheiro, item("INSPECAO_FITOSSANITARIA", "CREATE", uuid(), completo)).get(0);
+        assertThat(recusado.get("errorMessage").asString()).isEqualTo("Informe o nível de controle.");
+    }
+
     private tools.jackson.databind.JsonNode laudoNoPull(com.defulo.api.features.usuario.model.Usuario quem,
             String desde) throws Exception {
         return corpo(get("/api/sync/pull?since=" + desde, quem)).get("items").valueStream()

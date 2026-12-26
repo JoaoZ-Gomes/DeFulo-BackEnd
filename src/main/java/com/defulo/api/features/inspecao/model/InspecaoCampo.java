@@ -5,6 +5,7 @@ import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.usuario.model.Usuario;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -116,6 +117,10 @@ public class InspecaoCampo {
      */
     @Column(name = "foto_url", length = 500)
     private String fotoUrl;
+
+    /** Vazia se o engenheiro não fez contagem. */
+    @Convert(converter = AmostragensConverter.class)
+    private List<Amostragem> amostragens;
 
     // -------------------------------------------------------------------------
     // SINCRONIZAÇÃO (rastreabilidade offline-first)
