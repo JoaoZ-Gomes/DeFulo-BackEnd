@@ -11,6 +11,9 @@ import com.defulo.api.features.fazenda.service.FazendaService;
 import com.defulo.api.features.inspecao.dto.request.InspecaoSyncRequestDTO;
 import com.defulo.api.features.inspecao.repository.InspecaoRepository;
 import com.defulo.api.features.inspecao.service.InspecaoService;
+import com.defulo.api.features.safra.dto.request.SafraRequestDTO;
+import com.defulo.api.features.safra.repository.SafraRepository;
+import com.defulo.api.features.safra.service.SafraService;
 import com.defulo.api.features.talhao.dto.request.TalhaoCreateRequestDTO;
 import com.defulo.api.features.talhao.dto.request.TalhaoUpdateRequestDTO;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
@@ -64,10 +67,12 @@ public class SyncService {
 
     private final FazendaService fazendaService;
     private final TalhaoService talhaoService;
+    private final SafraService safraService;
     private final EventoService eventoService;
     private final InspecaoService inspecaoService;
     private final FazendaRepository fazendaRepository;
     private final TalhaoRepository talhaoRepository;
+    private final SafraRepository safraRepository;
     private final EventoRepository eventoRepository;
     private final InspecaoRepository inspecaoRepository;
     private final SyncIdMappingRepository syncIdMappingRepository;
@@ -160,6 +165,10 @@ public class SyncService {
                 resolverId(payload, "fazendaId", "fazendaLocalId", TipoEntidade.FAZENDA, deviceId);
                 yield talhaoService.criar(ler(payload, TalhaoCreateRequestDTO.class)).id();
             }
+            case SAFRA -> {
+                resolverId(payload, "talhaoId", "talhaoLocalId", TipoEntidade.TALHAO, deviceId);
+                yield safraService.criar(ler(payload, SafraRequestDTO.class));
+            }
             case EVENTO -> {
                 resolverId(payload, "talhaoId", "talhaoLocalId", TipoEntidade.TALHAO, deviceId);
                 // O app permite evento sem descrição; na API ela é obrigatória.
@@ -194,6 +203,8 @@ public class SyncService {
         return switch (tipo) {
             case FAZENDA -> fazendaService.atualizar(id, ler(campos, FazendaUpdateRequestDTO.class)).id();
             case TALHAO -> talhaoService.atualizar(id, ler(campos, TalhaoUpdateRequestDTO.class)).id();
+            // O app envia a safra inteira: campo ausente é campo apagado.
+            case SAFRA -> safraService.atualizar(id, ler(campos, SafraRequestDTO.class));
             case EVENTO -> {
                 String data = texto(campos, "data");
                 yield eventoService.atualizar(id, ler(campos, EventoUpdateRequestDTO.class),
@@ -208,6 +219,7 @@ public class SyncService {
         switch (tipo) {
             case FAZENDA -> excluirSeExistir(fazendaRepository, fazendaService::excluir, id);
             case TALHAO -> excluirSeExistir(talhaoRepository, talhaoService::excluir, id);
+            case SAFRA -> excluirSeExistir(safraRepository, safraService::excluir, id);
             case EVENTO -> excluirSeExistir(eventoRepository, eventoService::excluir, id);
             case INSPECAO, INSPECAO_FITOSSANITARIA ->
                 excluirSeExistir(inspecaoRepository, inspecaoService::excluir, id);

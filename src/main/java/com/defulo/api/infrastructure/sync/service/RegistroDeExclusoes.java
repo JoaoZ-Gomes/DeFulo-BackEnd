@@ -3,6 +3,7 @@ package com.defulo.api.infrastructure.sync.service;
 import com.defulo.api.features.evento.model.EventoManejo;
 import com.defulo.api.features.fazenda.model.Fazenda;
 import com.defulo.api.features.inspecao.model.InspecaoCampo;
+import com.defulo.api.features.safra.model.Safra;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.infrastructure.sync.model.SyncExclusao;
 import com.defulo.api.infrastructure.sync.repository.SyncExclusaoRepository;
@@ -23,6 +24,10 @@ public class RegistroDeExclusoes {
 
     public void registrar(Talhao talhao) {
         salvar(TipoEntidade.TALHAO, talhao.getId(), talhao);
+    }
+
+    public void registrar(Safra safra) {
+        salvar(TipoEntidade.SAFRA, safra.getId(), safra.getTalhao());
     }
 
     public void registrar(EventoManejo evento) {

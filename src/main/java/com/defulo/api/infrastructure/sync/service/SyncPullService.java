@@ -6,6 +6,8 @@ import com.defulo.api.features.fazenda.model.Fazenda;
 import com.defulo.api.features.fazenda.repository.FazendaRepository;
 import com.defulo.api.features.inspecao.model.InspecaoCampo;
 import com.defulo.api.features.inspecao.repository.InspecaoRepository;
+import com.defulo.api.features.safra.model.Safra;
+import com.defulo.api.features.safra.repository.SafraRepository;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.features.usuario.model.Perfil;
@@ -37,6 +39,7 @@ public class SyncPullService {
 
     private final FazendaRepository fazendaRepository;
     private final TalhaoRepository talhaoRepository;
+    private final SafraRepository safraRepository;
     private final EventoRepository eventoRepository;
     private final InspecaoRepository inspecaoRepository;
     private final SyncExclusaoRepository exclusaoRepository;
@@ -58,6 +61,7 @@ public class SyncPullService {
             return juntar(
                     fazendaRepository.findByDataAtualizacaoGreaterThanEqual(desde),
                     talhaoRepository.findByDataAtualizacaoGreaterThanEqual(desde),
+                    safraRepository.findByDataAtualizacaoGreaterThanEqual(desde),
                     eventoRepository.findByDataAtualizacaoGreaterThanEqual(desde),
                     inspecaoRepository.findByAtualizadoEmGreaterThanEqual(desde),
                     exclusaoRepository.findByExcluidoEmGreaterThanEqual(desde));
@@ -67,6 +71,7 @@ public class SyncPullService {
             return juntar(
                     fazendaRepository.findByProdutorIdAndDataAtualizacaoGreaterThanEqual(id, desde),
                     talhaoRepository.findByFazendaProdutorIdAndDataAtualizacaoGreaterThanEqual(id, desde),
+                    safraRepository.findByTalhaoFazendaProdutorIdAndDataAtualizacaoGreaterThanEqual(id, desde),
                     eventoRepository.findByTalhaoFazendaProdutorIdAndDataAtualizacaoGreaterThanEqual(id, desde),
                     inspecaoRepository.findByFazendaProdutorIdAndAtualizadoEmGreaterThanEqual(id, desde),
                     exclusaoRepository.findByProdutorIdAndExcluidoEmGreaterThanEqual(id, desde));
@@ -82,16 +87,19 @@ public class SyncPullService {
         return juntar(
                 List.of(),
                 talhaoRepository.findByIdAndDataAtualizacaoGreaterThanEqual(talhaoId, desde),
+                safraRepository.findByTalhaoIdAndDataAtualizacaoGreaterThanEqual(talhaoId, desde),
                 eventoRepository.findByTalhaoIdAndDataAtualizacaoGreaterThanEqual(talhaoId, desde),
                 inspecaoRepository.findByTalhaoIdAndAtualizadoEmGreaterThanEqual(talhaoId, desde),
                 exclusaoRepository.findByTalhaoIdAndExcluidoEmGreaterThanEqual(talhaoId, desde));
     }
 
-    private static List<SyncPullItemDTO> juntar(List<Fazenda> fazendas, List<Talhao> talhoes,
+    private static List<SyncPullItemDTO> juntar(List<Fazenda> fazendas, List<Talhao> talhoes, List<Safra> safras,
             List<EventoManejo> eventos, List<InspecaoCampo> inspecoes, List<SyncExclusao> exclusoes) {
         List<SyncPullItemDTO> itens = new ArrayList<>();
         fazendas.forEach(f -> itens.add(item(f)));
         talhoes.forEach(t -> itens.add(item(t)));
+        // Antes dos eventos e laudos, que apontam para elas.
+        safras.forEach(s -> itens.add(item(s)));
         eventos.forEach(e -> itens.add(item(e)));
         inspecoes.forEach(i -> itens.add(item(i)));
         exclusoes.forEach(x -> itens.add(item(x)));
@@ -126,6 +134,20 @@ public class SyncPullService {
         return item(TipoEntidade.TALHAO, t.getId(), data, t.getDataAtualizacao());
     }
 
+    private static SyncPullItemDTO item(Safra s) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", s.getId());
+        data.put("talhaoId", s.getTalhao().getId());
+        data.put("cultura", s.getCultura());
+        data.put("cultivar", s.getCultivar());
+        data.put("dataPlantio", s.getDataPlantio().toString());
+        data.put("areaHa", s.getAreaHa());
+        data.put("encerradaEm", s.getEncerradaEm() != null ? s.getEncerradaEm().toString() : null);
+        data.put("producaoKg", s.getProducaoKg());
+        data.put("dataCriacao", DataHora.emUtc(s.getDataCriacao()));
+        return item(TipoEntidade.SAFRA, s.getId(), data, s.getDataAtualizacao());
+    }
+
     private static SyncPullItemDTO item(EventoManejo e) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id", e.getId());
@@ -141,6 +163,8 @@ public class SyncPullService {
         data.put("responsavel", e.getResponsavel());
         data.put("status", e.getStatus() != null ? e.getStatus().name() : null);
         data.put("aplicacao", e.getAplicacao());
+        data.put("custo", e.getCusto());
+        data.put("safraId", e.getSafra() != null ? e.getSafra().getId() : null);
         return item(TipoEntidade.EVENTO, e.getId(), data, e.getDataAtualizacao());
     }
 
@@ -160,6 +184,7 @@ public class SyncPullService {
         data.put("longitude", i.getLongitude());
         data.put("fotoUrl", i.getFotoUrl());
         data.put("amostragens", i.getAmostragens());
+        data.put("safraId", i.getSafra() != null ? i.getSafra().getId() : null);
         data.put("responsavelNome", i.getEngenheiro().getNome());
         data.put("responsavelCrea", i.getEngenheiro().getCrea());
         data.put("dataInspecao", DataHora.emUtc(i.getDataInspecao()));

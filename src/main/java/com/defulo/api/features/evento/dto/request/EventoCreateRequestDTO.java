@@ -5,6 +5,7 @@ import com.defulo.api.features.evento.model.StatusEvento;
 import com.defulo.api.features.evento.model.TipoEvento;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
+import java.math.BigDecimal;
 
 /**
  * DTO de entrada para criação de um Evento de Manejo.
@@ -39,6 +40,13 @@ public record EventoCreateRequestDTO(
 
         @Valid
         Aplicacao aplicacao,
+
+        @DecimalMin(value = "0.0", message = "O custo não pode ser negativo.")
+        @Digits(integer = 12, fraction = 2, message = "O custo deve ter no máximo 2 casas decimais.")
+        BigDecimal custo,
+
+        /** Opcional: sem ela, o evento entra na safra aberta do talhão. */
+        Long safraId,
 
         @NotNull(message = "O ID do talhão é obrigatório.")
         Long talhaoId

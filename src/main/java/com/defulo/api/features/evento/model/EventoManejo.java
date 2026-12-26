@@ -1,8 +1,10 @@
 package com.defulo.api.features.evento.model;
 
 import com.defulo.api.features.rtv.model.Rtv;
+import com.defulo.api.features.safra.model.Safra;
 import com.defulo.api.features.talhao.model.Talhao;
 import jakarta.persistence.*;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -57,9 +59,17 @@ public class EventoManejo {
     @Convert(converter = AplicacaoConverter.class)
     private Aplicacao aplicacao;
 
+    /** Gasto total do evento, em reais. */
+    private BigDecimal custo;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "talhao_id")
     private Talhao talhao;
+
+    /** Nula no que foi registrado sem safra aberta. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "safra_id")
+    private Safra safra;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "rtv_id")

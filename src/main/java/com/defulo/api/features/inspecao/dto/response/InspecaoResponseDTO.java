@@ -21,6 +21,7 @@ public record InspecaoResponseDTO(
         String longitude,
         String fotoUrl,
         List<Amostragem> amostragens,
+        Long safraId,
         Long talhaoId,
         Long fazendaId,
         Long engenheiroId,

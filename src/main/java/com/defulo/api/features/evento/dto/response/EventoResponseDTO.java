@@ -3,6 +3,7 @@ package com.defulo.api.features.evento.dto.response;
 import com.defulo.api.features.evento.model.Aplicacao;
 import com.defulo.api.features.evento.model.StatusEvento;
 import com.defulo.api.features.evento.model.TipoEvento;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -24,6 +25,8 @@ public record EventoResponseDTO(
         String responsavel,
         StatusEvento status,
         Aplicacao aplicacao,
+        BigDecimal custo,
+        Long safraId,
 
         Long talhaoId,
         String talhaoNumero,

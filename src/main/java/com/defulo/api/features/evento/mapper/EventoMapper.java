@@ -8,12 +8,13 @@ import com.defulo.api.features.evento.model.EventoManejo;
 import com.defulo.api.features.evento.model.TipoEvento;
 import com.defulo.api.features.rtv.model.Rtv;
 import com.defulo.api.features.talhao.model.Talhao;
+import java.math.BigDecimal;
 import org.springframework.stereotype.Component;
 
 @Component
 public class EventoMapper {
 
-    /** Data, talhão e RTV são definidos no service. */
+    /** Data, talhão, safra e RTV são definidos no service. */
     public EventoManejo toEntity(EventoCreateRequestDTO dto) {
         EventoManejo evento = new EventoManejo();
         evento.setNome(dto.nome());
@@ -24,6 +25,7 @@ public class EventoMapper {
         evento.setQuantidadeInformada(dto.quantidadeInformada());
         evento.setResponsavel(dto.responsavel());
         evento.setStatus(dto.status());
+        definirCusto(evento, dto.custo());
         definirAplicacao(evento, dto.aplicacao());
         return evento;
     }
@@ -43,6 +45,8 @@ public class EventoMapper {
                 entity.getResponsavel(),
                 entity.getStatus(),
                 entity.getAplicacao(),
+                entity.getCusto(),
+                entity.getSafra() != null ? entity.getSafra().getId() : null,
                 talhao != null ? talhao.getId() : null,
                 talhao != null ? talhao.getNumero() : null,
                 rtv != null ? rtv.getId() : null,
@@ -73,10 +77,17 @@ public class EventoMapper {
         if (dto.status() != null) {
             entity.setStatus(dto.status());
         }
+        if (dto.custo() != null) {
+            definirCusto(entity, dto.custo());
+        }
         if (dto.tipo() != null) {
             entity.setTipo(dto.tipo());
         }
         definirAplicacao(entity, dto.aplicacao() != null ? dto.aplicacao() : entity.getAplicacao());
+    }
+
+    private static void definirCusto(EventoManejo evento, BigDecimal custo) {
+        evento.setCusto(custo == null || custo.signum() == 0 ? null : custo);
     }
 
     /** Se o tipo mudar para outro, os produtos informados antes deixam de valer. */
