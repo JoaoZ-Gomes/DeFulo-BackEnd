@@ -2,6 +2,7 @@ package com.defulo.api.features.auth.service;
 
 import com.defulo.api.features.auth.dto.LoginRequest;
 import com.defulo.api.features.auth.dto.LoginResponse;
+import com.defulo.api.features.auth.dto.TokenRefreshRequest;
 import com.defulo.api.features.auth.dto.TokenRefreshResponse;
 import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.features.usuario.repository.UsuarioRepository;
@@ -13,7 +14,7 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.stereotype.Service;
 
-/** Login e renovação de token. */
+/** Login, renovação de token e saída. */
 @Service
 @RequiredArgsConstructor
 public class SessaoService {
@@ -22,6 +23,7 @@ public class SessaoService {
     private final TokenService tokenService;
     private final UsuarioRepository usuarioRepository;
     private final LimitadorDeLogin limitador;
+    private final SessoesDoApp sessoes;
 
     public LoginResponse entrar(LoginRequest dto, String ip) {
         limitador.exigirLiberado(dto.email(), ip);
@@ -34,14 +36,24 @@ public class SessaoService {
             throw e;
         }
         limitador.limpar(dto.email(), ip);
-        return new LoginResponse(tokenService.gerarToken(usuario), usuario.getId(), usuario.getNome(),
+        return new LoginResponse(tokenService.gerarToken(usuario), sessoes.abrir(usuario), usuario.getId(), usuario.getNome(),
                 usuario.getEmail(), usuario.getPerfil());
     }
 
-    public TokenRefreshResponse renovar(String token) {
-        Usuario usuario = usuarioRepository.findByEmail(tokenService.getSubject(token))
+    public TokenRefreshResponse renovar(TokenRefreshRequest dto) {
+        Usuario usuario = dto.refreshToken() != null
+                ? sessoes.usar(dto.refreshToken())
+                : donoDoToken(dto.token());
+        return new TokenRefreshResponse(tokenService.gerarToken(usuario));
+    }
+
+    public void sair(String refreshToken) {
+        sessoes.encerrar(refreshToken);
+    }
+
+    private Usuario donoDoToken(String token) {
+        return usuarioRepository.findByEmail(tokenService.getSubject(token))
                 .filter(Usuario::isEnabled)
                 .orElseThrow(() -> new InvalidTokenException("Token JWT inválido ou expirado!"));
-        return new TokenRefreshResponse(tokenService.gerarToken(usuario));
     }
 }

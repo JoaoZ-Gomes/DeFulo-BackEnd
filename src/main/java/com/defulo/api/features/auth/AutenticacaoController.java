@@ -2,6 +2,7 @@ package com.defulo.api.features.auth;
 
 import com.defulo.api.features.auth.dto.LoginRequest;
 import com.defulo.api.features.auth.dto.LoginResponse;
+import com.defulo.api.features.auth.dto.LogoutRequest;
 import com.defulo.api.features.auth.dto.TokenRefreshRequest;
 import com.defulo.api.features.auth.dto.TokenRefreshResponse;
 import com.defulo.api.features.auth.service.SessaoService;
@@ -45,12 +46,20 @@ public class AutenticacaoController {
     }
 
     @PostMapping("/refresh")
-    @Operation(summary = "Renovar token JWT", description = "Troca um token ainda válido por um novo, com prazo renovado.")
+    @Operation(summary = "Renovar token JWT", description = "Gera um novo token de acesso a partir do refreshToken do login (30 dias) ou de um token ainda válido.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Token renovado"),
             @ApiResponse(responseCode = "401", description = "Token inválido, expirado ou de usuário sem acesso")
     })
     public ResponseEntity<TokenRefreshResponse> renovar(@RequestBody TokenRefreshRequest dto) {
-        return ResponseEntity.ok(sessaoService.renovar(dto.token()));
+        return ResponseEntity.ok(sessaoService.renovar(dto));
+    }
+
+    @PostMapping("/logout")
+    @Operation(summary = "Sair", description = "Encerra a sessão deste aparelho. As dos outros continuam.")
+    @ApiResponse(responseCode = "204", description = "Sessão encerrada")
+    public ResponseEntity<Void> sair(@RequestBody @Valid LogoutRequest dto) {
+        sessaoService.sair(dto.refreshToken());
+        return ResponseEntity.noContent().build();
     }
 }
