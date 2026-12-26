@@ -209,4 +209,13 @@ class SyncTests extends ApiTestBase {
                 .get(java.net.URI.create("/api/sync/pull?since=" + desde))
                 .header("Authorization", "Bearer " + tokens.gerarToken(quem)));
     }
+
+    @Test
+    void pullTrazONomeDoProdutorDaFazenda() throws Exception {
+        var dono = produtor();
+        push(dono, item("FAZENDA", "CREATE", uuid(), Map.of("nome", "Boa", "areaTotal", 10, "produtorId", dono.getId())));
+
+        assertThat(corpo(get("/api/sync/pull?since=1970-01-01T00:00:00Z", dono)).get("items").get(0).get("data")
+                .get("produtorNome").asString()).isEqualTo(dono.getNome());
+    }
 }

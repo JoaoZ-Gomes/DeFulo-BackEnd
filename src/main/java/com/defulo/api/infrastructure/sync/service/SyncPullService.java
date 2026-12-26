@@ -105,6 +105,7 @@ public class SyncPullService {
         data.put("areaTotal", f.getAreaTotal());
         data.put("cultura", f.getCultura());
         data.put("produtorId", f.getProdutor().getId());
+        data.put("produtorNome", f.getProdutor().getNome());
         data.put("dataCriacao", DataHora.emUtc(f.getDataCriacao()));
         return item(TipoEntidade.FAZENDA, f.getId(), data, f.getDataAtualizacao());
     }
