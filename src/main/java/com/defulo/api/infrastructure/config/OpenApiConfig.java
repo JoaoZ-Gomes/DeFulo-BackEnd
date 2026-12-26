@@ -33,10 +33,7 @@ public class OpenApiConfig {
                                 "1. Realize login em `POST /api/auth/login`\n" +
                                 "2. Copie o token JWT da resposta\n" +
                                 "3. Clique no botão 'Authorize' acima e insira: `Bearer <seu-token>`\n" +
-                                "4. Acesse endpoints protegidos normalmente\n\n" +
-                                "**Credenciais de teste:**\n" +
-                                "- Email: `admin@defulo.com` / Senha: `admin123`\n" +
-                                "- Email: `produtor@defulo.com` / Senha: `demo`"
+                                "4. Acesse endpoints protegidos normalmente"
                         )
                         .contact(new Contact()
                                 .name("DeFulo Team")
