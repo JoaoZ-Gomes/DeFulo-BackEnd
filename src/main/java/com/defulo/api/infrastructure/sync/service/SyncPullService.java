@@ -151,6 +151,8 @@ public class SyncPullService {
         data.put("talhaoId", i.getTalhao().getId());
         data.put("estagioFenologico", i.getEstagioFenologico().name());
         data.put("nivelInfestacao", i.getNivelInfestacao().name());
+        // Lista em JSON, como na API REST.
+        data.put("pragas", i.getPragas());
         data.put("observacoesTecnicas", i.getObservacoesTecnicas());
         data.put("recomendacaoManejo", i.getRecomendacaoManejo());
         data.put("dataInspecao", DataHora.emUtc(i.getDataInspecao()));

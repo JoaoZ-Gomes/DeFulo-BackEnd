@@ -1,6 +1,7 @@
 package com.defulo.api.features.evento.dto.request;
 
 import com.defulo.api.features.evento.model.StatusEvento;
+import com.defulo.api.features.evento.model.TipoEvento;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
 
@@ -24,6 +25,8 @@ public record EventoUpdateRequestDTO(
         @Size(max = 100, message = "O responsável deve ter no máximo 100 caracteres.")
         String responsavel,
 
-        StatusEvento status
+        StatusEvento status,
+
+        TipoEvento tipo
 
 ) {}

@@ -67,10 +67,18 @@ public class EventoService {
     }
 
     public EventoResponseDTO atualizar(Long id, EventoUpdateRequestDTO dto) {
+        return atualizar(id, dto, null);
+    }
+
+    /** Usado no sync, que também informa quando o evento aconteceu. Data nula mantém a atual. */
+    public EventoResponseDTO atualizar(Long id, EventoUpdateRequestDTO dto, LocalDateTime data) {
         EventoManejo evento = buscarEntidade(id);
         authorizationService.exigirAcessoAEvento(evento);
 
         mapper.updateEntityFromDTO(dto, evento);
+        if (data != null) {
+            evento.setData(data);
+        }
         return mapper.toResponseDTO(repository.save(evento));
     }
 
