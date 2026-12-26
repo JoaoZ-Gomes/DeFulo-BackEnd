@@ -33,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -57,6 +58,9 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 @RequiredArgsConstructor
 public class SyncService {
+
+    /** Nestes campos, texto vazio é uma edição de verdade. */
+    private static final Set<String> APAGAVEIS = Set.of("localizacao", "responsavel", "quantidadeInformada");
 
     private final FazendaService fazendaService;
     private final TalhaoService talhaoService;
@@ -183,14 +187,18 @@ public class SyncService {
         Long id = id(payload);
         // Campo vazio não apaga o valor que está no servidor.
         Map<String, Object> campos = payload.entrySet().stream()
-                // Só a localização pode ser apagada: nela, texto vazio é uma edição de verdade.
+                // Exceção: campos opcionais que a pessoa pode apagar no app.
                 .filter(campo -> !vazio(campo.getValue())
-                        || ("localizacao".equals(campo.getKey()) && campo.getValue() != null))
+                        || (APAGAVEIS.contains(campo.getKey()) && campo.getValue() != null))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         return switch (tipo) {
             case FAZENDA -> fazendaService.atualizar(id, ler(campos, FazendaUpdateRequestDTO.class)).id();
             case TALHAO -> talhaoService.atualizar(id, ler(campos, TalhaoUpdateRequestDTO.class)).id();
-            case EVENTO -> eventoService.atualizar(id, ler(campos, EventoUpdateRequestDTO.class)).id();
+            case EVENTO -> {
+                String data = texto(campos, "data");
+                yield eventoService.atualizar(id, ler(campos, EventoUpdateRequestDTO.class),
+                        data != null ? DataHora.ler(data) : null).id();
+            }
             case INSPECAO, INSPECAO_FITOSSANITARIA -> inspecaoService.atualizar(id,
                     texto(campos, "observacoesTecnicas"), texto(campos, "recomendacaoManejo"));
         };

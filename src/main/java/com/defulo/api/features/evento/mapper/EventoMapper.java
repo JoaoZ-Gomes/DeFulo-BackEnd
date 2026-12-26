@@ -69,5 +69,8 @@ public class EventoMapper {
         if (dto.status() != null) {
             entity.setStatus(dto.status());
         }
+        if (dto.tipo() != null) {
+            entity.setTipo(dto.tipo());
+        }
     }
 }

@@ -79,6 +79,10 @@ class SyncTests extends ApiTestBase {
         assertThat(laudo.getDataInspecao().atZone(ZoneId.systemDefault()).toInstant())
                 .isEqualTo(Instant.parse("2026-03-10T12:00:00.123Z"));
         assertThat(laudo.getEstagioFenologico().name()).isEqualTo("ENCHIMENTO_GRAOS");
+
+        var recebido = corpo(get("/api/sync/pull?since=1970-01-01T00:00:00Z", engenheiro())).get("items").valueStream()
+                .filter(i -> i.get("data").path("localId").asString("").equals(localId)).findFirst().orElseThrow();
+        assertThat(recebido.get("data").get("pragas").asString()).isEqualTo("[\"Ferrugem\"]");
     }
 
     @Test
@@ -169,6 +173,26 @@ class SyncTests extends ApiTestBase {
         assertThat(dados.get("responsavel").asString()).isEqualTo("Ana");
         assertThat(dados.get("quantidadeInformada").asString()).isEqualTo("2 sacos/ha");
         get("/api/eventos/" + id, dono).andExpect(jsonPath("$.status").value("EXECUTADO"));
+    }
+
+    @Test
+    void edicaoDoEventoMudaTipoEDataEApagaOsOpcionais() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+        long id = push(dono, item("EVENTO", "CREATE", uuid(), Map.of("talhaoId", talhao.getId(),
+                "nome", "PLANTIO", "tipo", "PLANTIO", "responsavel", "Ana", "quantidadeInformada", "2 sacos/ha")))
+                .get(0).get("remoteId").asLong();
+
+        push(dono, item("EVENTO", "UPDATE", uuid(), Map.of("id", id, "tipo", "COLHEITA",
+                "data", "2026-03-10T12:00:00Z", "responsavel", "", "quantidadeInformada", "")));
+        // Uma edição sem esses campos não mexe neles.
+        push(dono, item("EVENTO", "UPDATE", uuid(), Map.of("id", id, "status", "EXECUTADO")));
+
+        var dados = eventoNoPull(dono);
+        assertThat(dados.get("tipo").asString()).isEqualTo("COLHEITA");
+        assertThat(dados.get("data").asString()).isEqualTo("2026-03-10T12:00:00Z");
+        assertThat(dados.get("responsavel").asString()).isEmpty();
+        assertThat(dados.get("quantidadeInformada").asString()).isEmpty();
     }
 
     @Test
