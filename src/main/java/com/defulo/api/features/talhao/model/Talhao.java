@@ -1,18 +1,18 @@
 package com.defulo.api.features.talhao.model;
 
+import com.defulo.api.features.fazenda.model.Fazenda;
+import jakarta.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-
-import com.defulo.api.features.fazenda.model.Fazenda;
-
-import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "talhoes")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class Talhao {

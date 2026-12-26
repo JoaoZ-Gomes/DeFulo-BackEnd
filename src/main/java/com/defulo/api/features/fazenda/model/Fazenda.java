@@ -1,18 +1,18 @@
 package com.defulo.api.features.fazenda.model;
 
+import com.defulo.api.features.produtor.model.Produtor;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-
-import com.defulo.api.features.produtor.model.Produtor;
-
-import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "fazendas")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 
@@ -27,9 +27,9 @@ public class Fazenda {
     private String nome;
 
     @Column(nullable = false)
-    private BigDecimal  areaTotal;
+    private BigDecimal areaTotal;
 
-    @Column(nullable = false, length = 50)
+    @Column(length = 50)
     private String cultura;
 
     @ManyToOne(fetch = FetchType.LAZY)

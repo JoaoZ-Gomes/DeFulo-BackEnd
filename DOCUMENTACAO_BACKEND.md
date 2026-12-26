@@ -5,12 +5,11 @@ Este documento descreve o estado atual do backend do projeto DeFulo e propõe as
 
 ### 1.1 Tecnologias principais
 - Java 17
-- Spring Boot 4.0.5
+- Spring Boot 4.0.11
 - Spring Data JPA
 - Flyway
 - Spring Security + JWT
-- MapStruct
-- PostgreSQL / H2
+- PostgreSQL
 - Springdoc OpenAPI (Swagger)
 
 ## 2. Estado atual
@@ -43,7 +42,17 @@ O backend está em um estágio inicial funcional, com os principais recursos CRU
 - `POST /api/rtvs`
 - `POST /api/engenheiros`
 
+- `POST /api/auth/refresh`
+
+#### Sincronização
+- `POST /api/sync/push`
+- `GET /api/sync/pull?since=<data ISO 8601>`
+- `GET /api/sync/status/{deviceId}`
+- `POST /api/sync/inspecoes`
+- `GET /api/inspecoes/por-talhao/{talhaoId}`
+
 #### CRUD gerais
+- `PUT /api/usuarios/{id}/aprovacao`
 - `POST /api/usuarios`
 - `GET /api/usuarios`
 - `GET /api/usuarios/{id}`
@@ -89,58 +98,44 @@ O backend está em um estágio inicial funcional, com os principais recursos CRU
 - `DELETE /api/eventos/{id}`
 
 ### 2.3 Segurança
-- Segurança configurada com `SecurityConfig`.
-- Endpoints de login e cadastro de perfis específicos são públicos.
-- Todos os outros endpoints exigem autenticação JWT.
-- `SecurityFilter` valida o token e popula o contexto de segurança.
-- `PasswordEncoder` usa `BCryptPasswordEncoder`.
-- CORS liberado com `AllowedOriginPatterns: ["*"]`.
+- Públicos: login, renovação de token, cadastro de produtor, RTV e engenheiro, e as rotas de saúde. O resto exige JWT.
+- Engenheiro e RTV cadastrados ficam `PENDENTE` e só entram depois de um administrador aprovar.
+- Permissões, em `AuthorizationService`:
 
-### 2.4 Inicialização de dados
-A classe `DataInitializer` cria:
-- usuário administrador: `admin@defulo.com / admin123`
-- usuário produtor de teste: `produtor@defulo.com / demo`
-- fazenda e talhão de exemplo vinculados ao produtor
+| Perfil | Fazendas, talhões e eventos | Usuários |
+|---|---|---|
+| `ADM` | Todos | Todos |
+| `GESTOR`, `PREFEITURA`, `ENGENHEIRO` | Todos | Só o próprio cadastro |
+| `PRODUTOR` | Só os das próprias fazendas | Só o próprio cadastro |
+| `RTV` | Só o talhão vinculado pelo administrador | Só o próprio cadastro |
+
+- Laudos de inspeção: só o engenheiro cria, e só o responsável altera ou exclui.
+- O login bloqueia por 15 minutos depois de 5 senhas erradas.
+- O sync usa os mesmos services do REST, com as mesmas permissões.
+
+### 2.4 Erros
+Toda resposta de erro tem `timestamp`, `status`, `erro` e `mensagem` (ou `campos`, em erro de validação).
+No sync, cada item do lote traz o próprio `status` e `errorMessage`.
+
+### 2.5 Dados de teste
+No profile `dev`, `DataInitializer` cria um administrador, um produtor, uma fazenda e um talhão no banco local.
 
 ## 3. Lacunas e pontos de melhoria
-### 3.1 Falta de autorização granular
-- Ainda não há regras de permissão por perfil nos endpoints.
-- Todos os usuários autenticados têm acesso aos endpoints protegidos sem distinção de ação.
-
-### 3.2 Falta de fluxo offline/sincronização
-- Não existem endpoints nem modelo para sincronização offline.
-- O backend não possui suporte a upload em lote / download incremental de dados.
+As pendências técnicas estão em `RELATORIO_REFATORACAO.md`.
 
 ### 3.3 Modelagem de domínio ainda parcial
 - Não há entidade `Condomínio` ou gestão macro de associações.
 - Não há recursos explícitos de plano técnico, gabarito ou diagnóstico.
 - O evento de manejo existe, mas ainda não há histórico de auditoria avançado ou validação de unidade/quantidade.
 
-### 3.4 Qualidade de API e resiliência
-- Falta tratamento de exceção mais completo e respostas padronizadas.
-- Falta testes unitários e de integração documentados.
-- O tratamento de token expirado/inválido lança exceção genérica.
-- CORS está muito aberto para produção.
-
 ## 4. Roadmap de evolução
-### 4.1 Curto prazo
-- Implementar autorização por perfil nos serviços e controllers.
-- Adicionar filtros para produtor, engenheiro e RTV boqueados conforme dono/recurso.
-- Criar serviço de validação de token com resposta 401/403 adequada.
-- Adicionar testes unitários para controllers e serviços principais.
-
 ### 4.2 Médio prazo
-- Implementar fluxo de sincronização offline:
-  - endpoints de `sync/upload`
-  - endpoints de `sync/download`
-  - registro de versão/última atualização por recurso
 - Adicionar entidade `Condomínio` e hierarquia macro.
 - Expandir `EventoManejo` com dados técnicos e relacionamento com plano.
 - Criar relatório de histórico por talhão e por produtor.
 
 ### 4.3 Longo prazo
 - Adicionar refresh token e controle de sessão JWT.
-- Reforçar CORS e políticas de segurança para produção.
 - Documentar OpenAPI com exemplos para Flutter e web.
 - Evoluir para dados offline robustos com controle de conflitos e reconciliação.
 

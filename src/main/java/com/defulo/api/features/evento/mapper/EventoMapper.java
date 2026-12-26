@@ -1,43 +1,58 @@
 package com.defulo.api.features.evento.mapper;
 
-import com.defulo.api.features.evento.dto.request.EventoCreateRequestDto;
-import com.defulo.api.features.evento.dto.request.EventoUpdateDTO;
+import com.defulo.api.features.evento.dto.request.EventoCreateRequestDTO;
+import com.defulo.api.features.evento.dto.request.EventoUpdateRequestDTO;
 import com.defulo.api.features.evento.dto.response.EventoResponseDTO;
 import com.defulo.api.features.evento.model.EventoManejo;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
+import com.defulo.api.features.rtv.model.Rtv;
+import com.defulo.api.features.talhao.model.Talhao;
+import org.springframework.stereotype.Component;
 
-/**
- * Mapper para EventoManejo.
- * talhao e rtv são gerenciados pelo serviço (lookup por ID).
- */
-@Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
-)
-public interface EventoMapper {
+@Component
+public class EventoMapper {
 
-    @Mapping(target = "id", ignore = true)
-    @Mapping(target = "data", ignore = true)          // definido pelo service: LocalDateTime.now()
-    @Mapping(target = "talhao", ignore = true)        // lookup por talhaoId feito no service
-    @Mapping(target = "rtv", ignore = true)           // RTV vem do usuário autenticado
-    @Mapping(target = "dataAtualizacao", ignore = true)
-    EventoManejo toEntity(EventoCreateRequestDto dto);
+    /** Data, talhão e RTV são definidos no service. */
+    public EventoManejo toEntity(EventoCreateRequestDTO dto) {
+        EventoManejo evento = new EventoManejo();
+        evento.setNome(dto.nome());
+        evento.setDescricao(dto.descricao());
+        evento.setTipo(dto.tipo());
+        evento.setQuantidadeValor(dto.quantidadeValor());
+        evento.setQuantidadeUnidade(dto.quantidadeUnidade());
+        return evento;
+    }
 
-    @Mapping(target = "talhaoId",        source = "talhao.id")
-    @Mapping(target = "talhaoNumero",    source = "talhao.numero")
-    @Mapping(target = "rtvId",           source = "rtv.id")
-    @Mapping(target = "rtvNome",         source = "rtv.nome")
-    EventoResponseDTO toResponseDTO(EventoManejo entity);
+    public EventoResponseDTO toResponseDTO(EventoManejo entity) {
+        Talhao talhao = entity.getTalhao();
+        Rtv rtv = entity.getRtv();
+        return new EventoResponseDTO(
+                entity.getId(),
+                entity.getNome(),
+                entity.getDescricao(),
+                entity.getData(),
+                entity.getTipo(),
+                entity.getQuantidadeValor(),
+                entity.getQuantidadeUnidade(),
+                talhao != null ? talhao.getId() : null,
+                talhao != null ? talhao.getNumero() : null,
+                rtv != null ? rtv.getId() : null,
+                rtv != null ? rtv.getNome() : null
+        );
+    }
 
-    /** Atualização parcial: apenas nome, descrição e quantidade são mutáveis. */
-    @Mapping(target = "id",                ignore = true)
-    @Mapping(target = "data",              ignore = true)
-    @Mapping(target = "tipo",              ignore = true)
-    @Mapping(target = "talhao",            ignore = true)
-    @Mapping(target = "rtv",              ignore = true)
-    @Mapping(target = "dataAtualizacao",  ignore = true)
-    void updateEntityFromDTO(EventoUpdateDTO dto, @MappingTarget EventoManejo entity);
+    /** Atualização parcial: só os campos informados mudam. */
+    public void updateEntityFromDTO(EventoUpdateRequestDTO dto, EventoManejo entity) {
+        if (dto.nome() != null) {
+            entity.setNome(dto.nome());
+        }
+        if (dto.descricao() != null) {
+            entity.setDescricao(dto.descricao());
+        }
+        if (dto.quantidadeValor() != null) {
+            entity.setQuantidadeValor(dto.quantidadeValor());
+        }
+        if (dto.quantidadeUnidade() != null) {
+            entity.setQuantidadeUnidade(dto.quantidadeUnidade());
+        }
+    }
 }

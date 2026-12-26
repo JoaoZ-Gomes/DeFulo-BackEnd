@@ -1,40 +1,35 @@
 package com.defulo.api.features.usuario.mapper;
 
 import com.defulo.api.features.usuario.dto.request.UsuarioCreateRequestDTO;
-import com.defulo.api.features.usuario.dto.request.UsuarioUpdateRequestDTO;
 import com.defulo.api.features.usuario.dto.response.UsuarioResponseDTO;
 import com.defulo.api.features.usuario.model.Usuario;
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
+import org.springframework.stereotype.Component;
 
-/**
- * Mapper para Usuario base.
- * Usa NullValuePropertyMappingStrategy.IGNORE para suportar partial updates.
- */
-@Mapper(
-    componentModel = "spring",
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
-)
-public interface UsuarioMapper {
+@Component
+public class UsuarioMapper {
 
-    @Mapping(target = "id",              ignore = true)
-    @Mapping(target = "perfil",          ignore = true) // definido pela subclasse
-    @Mapping(target = "talhaoId",        ignore = true)
-    @Mapping(target = "dataCriacao",     ignore = true)
-    @Mapping(target = "dataAtualizacao", ignore = true)
-    Usuario toEntity(UsuarioCreateRequestDTO dto);
+    public Usuario toEntity(UsuarioCreateRequestDTO dto) {
+        Usuario usuario = new Usuario();
+        usuario.setNome(dto.nome());
+        usuario.setEmail(dto.email());
+        usuario.setCpf(dto.cpf());
+        usuario.setTelefone(dto.telefone());
+        usuario.setPerfil(dto.perfil());
+        return usuario;
+    }
 
-    UsuarioResponseDTO toResponseDTO(Usuario entity);
-
-    @Mapping(target = "id",              ignore = true)
-    @Mapping(target = "email",           ignore = true)
-    @Mapping(target = "senha",           ignore = true)
-    @Mapping(target = "cpf",             ignore = true)
-    @Mapping(target = "perfil",          ignore = true)
-    @Mapping(target = "talhaoId",        ignore = true)
-    @Mapping(target = "dataCriacao",     ignore = true)
-    @Mapping(target = "dataAtualizacao", ignore = true)
-    void updateEntityFromDTO(UsuarioUpdateRequestDTO dto, @MappingTarget Usuario entity);
+    public UsuarioResponseDTO toResponseDTO(Usuario entity) {
+        return new UsuarioResponseDTO(
+                entity.getId(),
+                entity.getNome(),
+                entity.getEmail(),
+                entity.getCpf(),
+                entity.getTelefone(),
+                entity.getPerfil(),
+                entity.getStatusCadastro(),
+                entity.getTalhaoId(),
+                entity.getDataCriacao(),
+                entity.getDataAtualizacao()
+        );
+    }
 }

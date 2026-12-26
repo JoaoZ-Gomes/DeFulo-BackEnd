@@ -1,233 +1,168 @@
 package com.defulo.api.features.inspecao.service;
 
-import com.defulo.api.features.fazenda.repository.FazendaRepository;
 import com.defulo.api.features.inspecao.dto.request.InspecaoSyncRequestDTO;
+import com.defulo.api.features.inspecao.dto.response.InspecaoResponseDTO;
 import com.defulo.api.features.inspecao.dto.response.InspecaoSyncResponseDTO;
+import com.defulo.api.features.inspecao.mapper.InspecaoMapper;
 import com.defulo.api.features.inspecao.model.EstagioFenologico;
 import com.defulo.api.features.inspecao.model.InspecaoCampo;
 import com.defulo.api.features.inspecao.model.NivelInfestacao;
 import com.defulo.api.features.inspecao.repository.InspecaoRepository;
+import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.features.usuario.model.Perfil;
-import com.defulo.api.features.usuario.model.Usuario;
+import com.defulo.api.infrastructure.exception.ErrorHandler;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
+import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
 import com.defulo.api.infrastructure.security.AuthorizationService;
 import com.defulo.api.infrastructure.storage.FileStorageService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.defulo.api.infrastructure.sync.service.RegistroDeExclusoes;
+import com.defulo.api.infrastructure.tempo.DataHora;
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+import tools.jackson.databind.ObjectMapper;
 
-import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
-/**
- * Serviço de Inspeções Fitossanitárias.
- *
- * <p>Responsabilidades principais:</p>
- * <ol>
- *   <li><b>Sync em Lote:</b> Processa múltiplos laudos de uma só vez para
- *       minimizar o número de roundtrips na sincronização</li>
- *   <li><b>Idempotência:</b> Verifica {@code localId} antes de inserir —
- *       o mesmo laudo pode ser reenviado N vezes sem criar duplicatas</li>
- *   <li><b>Autorização:</b> Apenas usuários com perfil ENGENHEIRO podem
- *       sincronizar e consultar inspeções fitossanitárias</li>
- * </ol>
- */
+/** Laudos de inspeção fitossanitária. Só o engenheiro registra, e ele é o responsável. */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class InspecaoService {
 
     private final InspecaoRepository inspecaoRepository;
     private final TalhaoRepository talhaoRepository;
-    private final FazendaRepository fazendaRepository;
+    private final InspecaoMapper mapper;
     private final AuthorizationService authorizationService;
-    private final ObjectMapper objectMapper;
     private final FileStorageService fileStorageService;
+    private final RegistroDeExclusoes exclusoes;
+    private final ObjectMapper objectMapper;
+    private final TransactionTemplate transacao;
 
-    // -------------------------------------------------------------------------
-    // SYNC: Receber Lote de Inspeções do App Móvel
-    // -------------------------------------------------------------------------
-
-    /**
-     * Processa um lote de inspeções enviadas pelo dispositivo do engenheiro.
-     *
-     * <p>Para cada DTO no lote:</p>
-     * <ol>
-     *   <li>Verifica se o {@code localId} já existe (idempotência)</li>
-     *   <li>Persiste a inspeção no PostgreSQL</li>
-     *   <li>Processa e salva a foto se {@code fotoBase64} estiver presente</li>
-     *   <li>Retorna o {@code remoteId} para o dispositivo atualizar seu banco local</li>
-     * </ol>
-     *
-     * @param dtos     Lista de inspeções a sincronizar
-     * @param deviceId Identificador do dispositivo de origem
-     * @return Lista de respostas com status de cada item sincronizado
-     */
-    public List<InspecaoSyncResponseDTO> sincronizarLote(
-            List<InspecaoSyncRequestDTO> dtos,
-            String deviceId
-    ) {
-        // Validação de perfil: apenas ENGENHEIRO pode submeter inspeções
+    /** Registra cada laudo em transação própria: um item com erro não desfaz os outros. */
+    public List<InspecaoSyncResponseDTO> sincronizarLote(List<InspecaoSyncRequestDTO> dtos) {
         authorizationService.exigirPerfil(Perfil.ENGENHEIRO);
-        final Usuario engenheiro = authorizationService.getUsuarioAutenticado();
-
-        log.info("🔄 [Sync] Iniciando sync de {} inspeções do dispositivo {}",
-                dtos.size(), deviceId);
-
-        final List<InspecaoSyncResponseDTO> resultados = new ArrayList<>();
-
-        for (InspecaoSyncRequestDTO dto : dtos) {
-            try {
-                final InspecaoSyncResponseDTO resultado = processarItem(dto, engenheiro);
-                resultados.add(resultado);
-            } catch (Exception e) {
-                // Falha em um item NÃO aborta o lote inteiro — resiliente por design
-                log.error("❌ [Sync] Erro ao processar localId={}: {}",
-                        dto.localId(), e.getMessage(), e);
-                resultados.add(InspecaoSyncResponseDTO.erro(dto.localId(), e.getMessage()));
-            }
-        }
-
-        log.info("✅ [Sync] Lote processado: {} sucessos, {} erros",
-                resultados.stream().filter(r -> "SUCCESS".equals(r.status())).count(),
-                resultados.stream().filter(r -> "ERROR".equals(r.status())).count());
-
-        return resultados;
+        return dtos.stream().map(this::registrarIsolado).toList();
     }
 
-    /**
-     * Processa um único item do lote de sync.
-     * Transacional individualmente para que falhas isoladas não afetem o lote.
-     */
+    private InspecaoSyncResponseDTO registrarIsolado(InspecaoSyncRequestDTO dto) {
+        try {
+            return transacao.execute(status -> registrar(dto));
+        } catch (RegraDeNegocioException | RecursoNaoEncontradoException | AccessDeniedException e) {
+            log.warn("Inspeção {} recusada: {}", dto.localId(), e.getMessage());
+            return InspecaoSyncResponseDTO.erro(dto.localId(), e.getMessage());
+        } catch (DataIntegrityViolationException e) {
+            log.error("Inspeção {} violou uma restrição do banco", dto.localId(), e);
+            return InspecaoSyncResponseDTO.erro(dto.localId(), ErrorHandler.mensagemDeIntegridade(e));
+        } catch (RuntimeException e) {
+            log.error("Erro inesperado na inspeção {}", dto.localId(), e);
+            return InspecaoSyncResponseDTO.erro(dto.localId(), "Erro interno ao processar a inspeção");
+        }
+    }
+
+    /** Registra um laudo. Reenviar o mesmo localId devolve o laudo já existente. */
     @Transactional
-    protected InspecaoSyncResponseDTO processarItem(
-            InspecaoSyncRequestDTO dto,
-            Usuario engenheiro
-    ) {
-        // ------------------------------------------------------------------
-        // VERIFICAÇÃO DE IDEMPOTÊNCIA
-        // Garante que múltiplos reenvios do mesmo laudo não criem duplicatas
-        // ------------------------------------------------------------------
-        final Optional<InspecaoCampo> existente = inspecaoRepository.findByLocalId(dto.localId());
+    public InspecaoSyncResponseDTO registrar(InspecaoSyncRequestDTO dto) {
+        authorizationService.exigirPerfil(Perfil.ENGENHEIRO);
+
+        Talhao talhao = buscarTalhao(dto.talhaoId());
+        authorizationService.exigirAcessoATalhao(talhao);
+        if (!talhao.getFazenda().getId().equals(dto.fazendaId())) {
+            throw new RegraDeNegocioException("O talhão informado não pertence à fazenda informada.");
+        }
+
+        Optional<InspecaoCampo> existente = inspecaoRepository.findByLocalId(dto.localId());
         if (existente.isPresent()) {
-            log.info("♻️ [Sync] localId={} já existe (remoteId={}) — idempotente",
-                    dto.localId(), existente.get().getId());
             return InspecaoSyncResponseDTO.jaExiste(dto.localId(), existente.get().getId());
         }
 
-        // ------------------------------------------------------------------
-        // CONSTRUÇÃO DA ENTIDADE
-        // ------------------------------------------------------------------
-        final var talhao = talhaoRepository.findById(dto.talhaoId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Talhão não encontrado: " + dto.talhaoId()));
-
-        final var fazenda = fazendaRepository.findById(dto.fazendaId())
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Fazenda não encontrada: " + dto.fazendaId()));
-
-        // Converte string do Flutter para enum Java (tolerante a case)
-        final EstagioFenologico estagio = EstagioFenologico.valueOf(
-                dto.estagioFenologico().toUpperCase().replace(" ", "_")
-        );
-        final NivelInfestacao nivel = NivelInfestacao.valueOf(
-                dto.nivelInfestacao().toUpperCase()
-        );
-
-        // Serializa lista de pragas de volta para JSON string (armazenamento no banco)
-        String pragasJson = "[]";
-        try {
-            if (dto.pragas() != null && !dto.pragas().isEmpty()) {
-                pragasJson = objectMapper.writeValueAsString(dto.pragas());
-            }
-        } catch (Exception e) {
-            log.warn("⚠️ [Sync] Erro ao serializar pragas para localId={}: {}",
-                    dto.localId(), e.getMessage());
-        }
-
-        final InspecaoCampo inspecao = new InspecaoCampo();
+        InspecaoCampo inspecao = new InspecaoCampo();
         inspecao.setLocalId(dto.localId());
-        inspecao.setDeviceId(dto.deviceId() != null ? dto.deviceId() : "unknown");
+        inspecao.setDeviceId(dto.deviceId());
         inspecao.setTalhao(talhao);
-        inspecao.setFazenda(fazenda);
-        inspecao.setEngenheiro(engenheiro);
-        inspecao.setEstagioFenologico(estagio);
-        inspecao.setNivelInfestacao(nivel);
-        inspecao.setPragas(pragasJson);
+        inspecao.setFazenda(talhao.getFazenda());
+        inspecao.setEngenheiro(authorizationService.getUsuarioAutenticado());
+        inspecao.setEstagioFenologico(
+                lerEnum(EstagioFenologico.class, dto.estagioFenologico(), "Estágio fenológico"));
+        inspecao.setNivelInfestacao(lerEnum(NivelInfestacao.class, dto.nivelInfestacao(), "Nível de infestação"));
+        inspecao.setPragas(objectMapper.writeValueAsString(dto.pragas() != null ? dto.pragas() : List.of()));
         inspecao.setObservacoesTecnicas(dto.observacoesTecnicas());
         inspecao.setRecomendacaoManejo(dto.recomendacaoManejo());
         inspecao.setLatitude(dto.latitude());
         inspecao.setLongitude(dto.longitude());
-
-        // Usa o timestamp do dispositivo como data de inspeção (ocorreu offline)
         inspecao.setDataInspecao(
-                dto.createdAt() != null ? dto.createdAt() : LocalDateTime.now()
-        );
-
-        // ------------------------------------------------------------------
-        // PROCESSAMENTO DA FOTO (se enviada)
-        // ------------------------------------------------------------------
+                dto.createdAt() != null ? DataHora.doAparelho(dto.createdAt()) : LocalDateTime.now());
         if (dto.fotoBase64() != null && !dto.fotoBase64().isBlank()) {
-            final String fotoUrl = salvarFotoBase64(dto.fotoBase64(), dto.localId());
-            inspecao.setFotoUrl(fotoUrl);
+            inspecao.setFotoUrl(
+                    fileStorageService.salvarImagemBase64(dto.fotoBase64(), "inspecoes", dto.localId()));
         }
 
-        // ------------------------------------------------------------------
-        // PERSISTÊNCIA
-        // ------------------------------------------------------------------
-        final InspecaoCampo salva = inspecaoRepository.save(inspecao);
-        log.info("✅ [Sync] Inspeção salva: localId={} → remoteId={}",
-                dto.localId(), salva.getId());
-
-        // Alerta de nível crítico no log — visível no monitoramento do servidor
-        if (nivel.exigeAcaoImediata()) {
-            log.warn("🚨 [Fitossanidade] NÍVEL DE AÇÃO: localId={}, talhão={}, nível={}",
-                    dto.localId(), dto.talhaoId(), nivel);
+        Long id = inspecaoRepository.save(inspecao).getId();
+        if (inspecao.getNivelInfestacao().exigeAcaoImediata()) {
+            log.warn("Nível de ação na inspeção {} | talhão={} nível={}",
+                    id, talhao.getId(), inspecao.getNivelInfestacao());
         }
-
-        return InspecaoSyncResponseDTO.sucesso(dto.localId(), salva.getId());
+        return InspecaoSyncResponseDTO.sucesso(dto.localId(), id);
     }
 
-    // -------------------------------------------------------------------------
-    // CONSULTAS
-    // -------------------------------------------------------------------------
+    @Transactional
+    public Long atualizar(Long id, String observacoesTecnicas, String recomendacaoManejo) {
+        InspecaoCampo inspecao = buscarDoResponsavel(id);
+        if (observacoesTecnicas != null) {
+            inspecao.setObservacoesTecnicas(observacoesTecnicas);
+        }
+        if (recomendacaoManejo != null) {
+            inspecao.setRecomendacaoManejo(recomendacaoManejo);
+        }
+        return inspecaoRepository.save(inspecao).getId();
+    }
+
+    @Transactional
+    public void excluir(Long id) {
+        InspecaoCampo inspecao = buscarDoResponsavel(id);
+        exclusoes.registrar(inspecao);
+        inspecaoRepository.delete(inspecao);
+    }
 
     @Transactional(readOnly = true)
-    public Page<InspecaoCampo> listarPorTalhao(Long talhaoId, Pageable pageable) {
+    public Page<InspecaoResponseDTO> listarPorTalhao(Long talhaoId, Pageable pageable) {
         authorizationService.exigirPerfil(Perfil.ENGENHEIRO);
-        final var talhao = talhaoRepository.findById(talhaoId)
-                .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Talhão não encontrado: " + talhaoId));
-        authorizationService.exigirAcessoATalhao(talhao);
-        return inspecaoRepository.findByTalhaoIdOrderByDataInspecaoDesc(talhaoId, pageable);
+        authorizationService.exigirAcessoATalhao(buscarTalhao(talhaoId));
+        return inspecaoRepository.findByTalhaoId(talhaoId, pageable).map(mapper::toResponseDTO);
     }
 
-    // -------------------------------------------------------------------------
-    // UTILITÁRIOS PRIVADOS
-    // -------------------------------------------------------------------------
+    private Talhao buscarTalhao(Long id) {
+        return talhaoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Talhão não encontrado com o ID: " + id));
+    }
 
-    /**
-     * Salva uma foto enviada em Base64 em disco local e retorna a URL de acesso.
-     *
-     * <p>Nota: para múltiplas instâncias do backend atrás de um load balancer,
-     * trocar {@link FileStorageService} por um backend de objeto (S3/GCS/MinIO)
-     * mantendo a mesma assinatura.</p>
-     *
-     * @param base64  Foto codificada em Base64
-     * @param localId UUID do laudo para nomear o arquivo
-     * @return URL de acesso à foto
-     */
-    private String salvarFotoBase64(String base64, String localId) {
-        String url = fileStorageService.salvarImagemBase64(base64, "inspecoes", localId);
-        log.info("📷 [Foto] Foto salva para localId={} em {}", localId, url);
-        return url;
+    /** O laudo é assinado: só quem o fez pode mudar ou excluir. */
+    private InspecaoCampo buscarDoResponsavel(Long id) {
+        InspecaoCampo inspecao = inspecaoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Inspeção não encontrada com o ID: " + id));
+        if (!inspecao.getEngenheiro().getId().equals(authorizationService.getUsuarioAutenticado().getId())) {
+            throw new AccessDeniedException("Só o engenheiro responsável pode alterar esta inspeção.");
+        }
+        return inspecao;
+    }
+
+    /** O app envia ENCHIMENTOGRAOS, sem separador, então compara só as letras. */
+    private static <E extends Enum<E>> E lerEnum(Class<E> tipo, String texto, String campo) {
+        String letras = texto.toUpperCase(Locale.ROOT).replaceAll("[ _]", "");
+        for (E valor : tipo.getEnumConstants()) {
+            if (valor.name().replace("_", "").equals(letras)) {
+                return valor;
+            }
+        }
+        throw new RegraDeNegocioException(campo + " inválido: " + texto);
     }
 }

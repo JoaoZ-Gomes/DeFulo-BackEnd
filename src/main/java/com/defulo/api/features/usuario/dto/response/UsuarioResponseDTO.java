@@ -1,8 +1,8 @@
 package com.defulo.api.features.usuario.dto.response;
 
-import java.time.LocalDateTime;
-
 import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.StatusCadastro;
+import java.time.LocalDateTime;
 
 /**
  * DTO de resposta do usuário. Não expõe a senha por segurança.
@@ -14,6 +14,7 @@ public record UsuarioResponseDTO(
         String cpf,
         String telefone,
         Perfil perfil,
+        StatusCadastro statusCadastro,
         Long talhaoId,
         LocalDateTime dataCriacao,
         LocalDateTime dataAtualizacao

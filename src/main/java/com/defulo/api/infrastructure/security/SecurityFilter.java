@@ -1,21 +1,19 @@
 package com.defulo.api.infrastructure.security;
 
-import java.io.IOException;
-
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
-import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.web.servlet.HandlerExceptionResolver;
+import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.features.usuario.repository.UsuarioRepository;
-
+import com.defulo.api.infrastructure.exception.InvalidTokenException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
@@ -40,7 +38,9 @@ public class SecurityFilter extends OncePerRequestFilter {
 
             if (tokenJWT != null) {
                 String subject = tokenService.getSubject(tokenJWT);
-                UserDetails usuario = (UserDetails) repository.findByEmail(subject).orElseThrow(() -> new RuntimeException("Usuário não encontrado"));
+                Usuario usuario = repository.findByEmail(subject)
+                        .filter(Usuario::isEnabled)
+                        .orElseThrow(() -> new InvalidTokenException("Token JWT inválido ou expirado!"));
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(authentication);

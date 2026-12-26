@@ -4,9 +4,8 @@ import com.defulo.api.features.usuario.model.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Entidade que representa o perfil RTV (Representante Técnico de Vendas).
@@ -14,9 +13,8 @@ import lombok.ToString;
  */
 @Entity
 @DiscriminatorValue("RTV")
-@Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@Getter
+@Setter
 public class Rtv extends Usuario {
 
     @Column(length = 100)

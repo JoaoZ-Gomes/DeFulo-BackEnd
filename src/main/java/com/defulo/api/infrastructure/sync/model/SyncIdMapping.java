@@ -1,11 +1,11 @@
 package com.defulo.api.infrastructure.sync.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-
 import java.time.LocalDateTime;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Entidade que registra o mapeamento entre IDs locais (dispositivo offline)
@@ -19,7 +19,8 @@ import java.time.LocalDateTime;
         columnNames = {"local_id", "device_id", "entity_type"}
     )
 )
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class SyncIdMapping {

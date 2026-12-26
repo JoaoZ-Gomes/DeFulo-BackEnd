@@ -1,8 +1,8 @@
 package com.defulo.api.features.inspecao.controller;
 
 import com.defulo.api.features.inspecao.dto.request.InspecaoSyncRequestDTO;
+import com.defulo.api.features.inspecao.dto.response.InspecaoResponseDTO;
 import com.defulo.api.features.inspecao.dto.response.InspecaoSyncResponseDTO;
-import com.defulo.api.features.inspecao.model.InspecaoCampo;
 import com.defulo.api.features.inspecao.service.InspecaoService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -17,8 +18,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
 
 /**
  * Controller REST para recebimento de dados e controle de sincronização
@@ -43,10 +42,9 @@ public class InspecaoSyncController {
             @ApiResponse(responseCode = "200", description = "Lote processado (respostas individuais indicam sucesso ou falha por item)")
     })
     public ResponseEntity<List<InspecaoSyncResponseDTO>> sincronizarLote(
-            @RequestBody @Valid List<InspecaoSyncRequestDTO> dtos,
-            @RequestHeader(value = "X-Device-ID", required = false, defaultValue = "unknown") String deviceId
+            @RequestBody @Valid List<InspecaoSyncRequestDTO> dtos
     ) {
-        return ResponseEntity.ok(service.sincronizarLote(dtos, deviceId));
+        return ResponseEntity.ok(service.sincronizarLote(dtos));
     }
 
     @GetMapping("/inspecoes/por-talhao/{talhaoId}")
@@ -58,7 +56,7 @@ public class InspecaoSyncController {
             @ApiResponse(responseCode = "200", description = "Lista paginada de laudos"),
             @ApiResponse(responseCode = "404", description = "Talhão não encontrado ou acesso negado")
     })
-    public ResponseEntity<Page<InspecaoCampo>> listarPorTalhao(
+    public ResponseEntity<Page<InspecaoResponseDTO>> listarPorTalhao(
             @PathVariable Long talhaoId,
             @PageableDefault(size = 10, sort = "dataInspecao", direction = Sort.Direction.DESC) Pageable pageable
     ) {

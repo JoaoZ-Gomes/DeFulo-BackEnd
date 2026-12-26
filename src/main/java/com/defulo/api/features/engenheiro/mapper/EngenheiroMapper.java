@@ -5,6 +5,7 @@ import com.defulo.api.features.engenheiro.dto.request.EngenheiroUpdateRequestDTO
 import com.defulo.api.features.engenheiro.dto.response.EngenheiroResponseDTO;
 import com.defulo.api.features.engenheiro.model.Engenheiro;
 import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.StatusCadastro;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,6 +26,7 @@ public class EngenheiroMapper {
         engenheiro.setTelefone(dto.telefone());
         engenheiro.setEspecialidade(dto.especialidade());
         engenheiro.setPerfil(Perfil.ENGENHEIRO);
+        engenheiro.setStatusCadastro(StatusCadastro.PENDENTE);
 
         return engenheiro;
     }

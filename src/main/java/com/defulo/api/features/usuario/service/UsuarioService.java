@@ -1,89 +1,106 @@
 package com.defulo.api.features.usuario.service;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.features.usuario.dto.request.UsuarioCreateRequestDTO;
 import com.defulo.api.features.usuario.dto.request.UsuarioUpdateRequestDTO;
 import com.defulo.api.features.usuario.dto.response.UsuarioResponseDTO;
 import com.defulo.api.features.usuario.mapper.UsuarioMapper;
+import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.StatusCadastro;
 import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
+import com.defulo.api.infrastructure.security.AuthorizationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Implementação do serviço de Usuário.
- * Contém a lógica de negócio principal e orquestração entre repositório e mappers.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class UsuarioService implements UsuarioIService {
+public class UsuarioService {
 
     private final UsuarioRepository repository;
+    private final TalhaoRepository talhaoRepository;
     private final UsuarioMapper mapper;
     private final PasswordEncoder passwordEncoder;
+    private final ValidadorCadastroUsuario validador;
+    private final AuthorizationService authorizationService;
 
-    @Override
+    /** Cria usuários administrativos. Produtor, RTV e engenheiro têm cadastro próprio. */
     public UsuarioResponseDTO salvar(UsuarioCreateRequestDTO dto) {
-        if (repository.existsByEmail(dto.email())) {
-            throw new RegraDeNegocioException("Este email já está cadastrado no sistema.");
+        authorizationService.exigirPerfil(Perfil.ADM);
+        switch (dto.perfil()) {
+            case PRODUTOR, RTV, ENGENHEIRO -> throw new RegraDeNegocioException(
+                    "Cadastre produtores, RTVs e engenheiros pelo endpoint específico de cada um.");
+            case ADM, GESTOR, PREFEITURA -> validador.exigirInedito(dto.email(), dto.cpf());
         }
 
-        if (dto.cpf() != null && repository.existsByCpf(dto.cpf())) {
-            throw new RegraDeNegocioException("Este CPF já está cadastrado no sistema.");
-        }
-
-        Usuario entity = mapper.toEntity(dto);
-        entity.setSenha(passwordEncoder.encode(dto.senha()));
-
-        return mapper.toResponseDTO(repository.save(entity));
+        Usuario usuario = mapper.toEntity(dto);
+        usuario.setSenha(passwordEncoder.encode(dto.senha()));
+        vincularTalhao(usuario, dto.talhaoId());
+        return mapper.toResponseDTO(repository.save(usuario));
     }
 
-    @Override
     @Transactional(readOnly = true)
     public UsuarioResponseDTO buscarPorId(Long id) {
-        return repository.findById(id)
-                .map(mapper::toResponseDTO)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado com o ID: " + id));
+        authorizationService.exigirAdminOuProprio(id);
+        return mapper.toResponseDTO(buscarEntidade(id));
     }
 
-    @Override
+    /** Lista todos os usuários ou, se informado, só os que estão no status pedido. */
     @Transactional(readOnly = true)
-    public Page<UsuarioResponseDTO> buscarTodos(Pageable pageable) {
-        return repository.findAll(pageable)
-                .map(mapper::toResponseDTO);
+    public Page<UsuarioResponseDTO> buscarTodos(StatusCadastro status, Pageable pageable) {
+        authorizationService.exigirPerfil(Perfil.ADM);
+        Page<Usuario> usuarios = status == null
+                ? repository.findAll(pageable)
+                : repository.findByStatusCadastro(status, pageable);
+        return usuarios.map(mapper::toResponseDTO);
     }
 
-    @Override
-    @Transactional(readOnly = true)
-    public UsuarioResponseDTO buscarPorEmail(String email) {
-        return repository.findByEmail(email)
-                .map(mapper::toResponseDTO)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado com o email: " + email));
-    }
-
-    @Override
     public UsuarioResponseDTO atualizar(Long id, UsuarioUpdateRequestDTO dto) {
-        Usuario entity = repository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado com o ID: " + id));
+        authorizationService.exigirAdminOuProprio(id);
+        Usuario usuario = buscarEntidade(id);
 
-        mapper.updateEntityFromDTO(dto, entity);
-
-        return mapper.toResponseDTO(repository.save(entity));
+        if (dto.nome() != null) {
+            usuario.setNome(dto.nome());
+        }
+        if (dto.telefone() != null) {
+            usuario.setTelefone(dto.telefone());
+        }
+        if (dto.talhaoId() != null && !dto.talhaoId().equals(usuario.getTalhaoId())) {
+            // O talhão define o que o RTV pode acessar, então só o administrador escolhe.
+            authorizationService.exigirPerfil(Perfil.ADM);
+            vincularTalhao(usuario, dto.talhaoId());
+        }
+        return mapper.toResponseDTO(repository.save(usuario));
     }
 
-    @Override
+    public UsuarioResponseDTO aprovar(Long id) {
+        authorizationService.exigirPerfil(Perfil.ADM);
+        Usuario usuario = buscarEntidade(id);
+        usuario.setStatusCadastro(StatusCadastro.APROVADO);
+        return mapper.toResponseDTO(repository.save(usuario));
+    }
+
     public void excluirPorId(Long id) {
-        if (!repository.existsById(id)) {
-            throw new RecursoNaoEncontradoException("Não foi possível excluir. Usuário não encontrado com o ID: " + id);
+        authorizationService.exigirAdminOuProprio(id);
+        repository.delete(buscarEntidade(id));
+    }
+
+    private void vincularTalhao(Usuario usuario, Long talhaoId) {
+        if (talhaoId != null && !talhaoRepository.existsById(talhaoId)) {
+            throw new RecursoNaoEncontradoException("Talhão não encontrado com o ID: " + talhaoId);
         }
-        repository.deleteById(id);
+        usuario.setTalhaoId(talhaoId);
+    }
+
+    private Usuario buscarEntidade(Long id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Usuário não encontrado com o ID: " + id));
     }
 }

@@ -1,9 +1,10 @@
+# Banco local de desenvolvimento: docker compose up -d
 services:
   postgres:
-    image: 'postgres:latest'
+    image: postgres:17
     environment:
-      - 'POSTGRES_DB=mydatabase'
-      - 'POSTGRES_PASSWORD=secret'
-      - 'POSTGRES_USER=myuser'
+      POSTGRES_DB: defulo
+      POSTGRES_USER: defulo
+      POSTGRES_PASSWORD: defulo
     ports:
-      - '5432'
+      - "127.0.0.1:5432:5432"
