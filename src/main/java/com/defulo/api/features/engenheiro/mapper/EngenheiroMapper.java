@@ -25,6 +25,7 @@ public class EngenheiroMapper {
         engenheiro.setCpf(dto.cpf());
         engenheiro.setTelefone(dto.telefone());
         engenheiro.setEspecialidade(dto.especialidade());
+        engenheiro.setCrea(dto.crea());
         engenheiro.setPerfil(Perfil.ENGENHEIRO);
         engenheiro.setStatusCadastro(StatusCadastro.PENDENTE);
 

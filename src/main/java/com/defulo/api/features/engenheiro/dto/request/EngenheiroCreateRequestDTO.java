@@ -25,5 +25,8 @@ public record EngenheiroCreateRequestDTO(
         String telefone,
 
         @Size(max = 150, message = "A especialidade deve ter no máximo 150 caracteres.")
-        String especialidade
+        String especialidade,
+
+        @Size(max = 30, message = "O CREA deve ter no máximo 30 caracteres.")
+        String crea
 ) { }
