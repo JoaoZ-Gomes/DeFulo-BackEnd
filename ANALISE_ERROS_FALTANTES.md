@@ -7,8 +7,8 @@
 
 **Problema:**
 ```properties
-spring.datasource.username=neondb_owner
-spring.datasource.password=npg_1fDmc2kUMOJZ
+spring.datasource.username=<usuario>
+spring.datasource.password=<removida>
 ```
 As credenciais do banco de dados estão em texto plano no repositório.
 
