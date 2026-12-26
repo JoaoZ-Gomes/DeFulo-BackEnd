@@ -1,7 +1,9 @@
 package com.defulo.api.features.evento.dto.request;
 
+import com.defulo.api.features.evento.model.Aplicacao;
 import com.defulo.api.features.evento.model.StatusEvento;
 import com.defulo.api.features.evento.model.TipoEvento;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Size;
 
@@ -26,6 +28,9 @@ public record EventoUpdateRequestDTO(
         String responsavel,
 
         StatusEvento status,
+
+        @Valid
+        Aplicacao aplicacao,
 
         TipoEvento tipo
 

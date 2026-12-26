@@ -206,6 +206,39 @@ class SyncTests extends ApiTestBase {
         assertThat(eventoNoPull(dono).get("status").isNull()).isTrue();
     }
 
+    @Test
+    void aplicacaoLevaProdutosECarenciaParaOutroAparelho() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+        var aplicacao = Map.of("alvo", "Ferrugem", "areaHa", 4.5, "volumeCalda", 150, "produtos", List.of(
+                Map.of("nome", "Fungicida A", "dose", 0.5, "unidade", "L/ha", "carenciaDias", 30),
+                Map.of("nome", "Óleo B", "dose", 1, "unidade", "L/ha", "carenciaDias", 0)));
+        long id = push(dono, item("EVENTO", "CREATE", uuid(), Map.of("talhaoId", talhao.getId(),
+                "nome", "Pulverização", "tipo", "APLICACAO", "aplicacao", aplicacao))).get(0).get("remoteId").asLong();
+
+        // Uma atualização parcial não apaga os produtos.
+        push(dono, item("EVENTO", "UPDATE", uuid(), Map.of("id", id, "status", "EXECUTADO")));
+        var recebida = eventoNoPull(dono).get("aplicacao");
+        assertThat(recebida.get("alvo").asString()).isEqualTo("Ferrugem");
+        assertThat(recebida.get("produtos")).hasSize(2);
+        assertThat(recebida.get("produtos").get(0).get("carenciaDias").asInt()).isEqualTo(30);
+        get("/api/eventos/" + id, dono).andExpect(jsonPath("$.aplicacao.produtos[1].nome").value("Óleo B"));
+
+        push(dono, item("EVENTO", "UPDATE", uuid(), Map.of("id", id, "tipo", "CAPINA")));
+        assertThat(eventoNoPull(dono).get("aplicacao").isNull()).isTrue();
+    }
+
+    @Test
+    void aplicacaoComProdutoIncompletoERecusada() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+        var resultado = push(dono, item("EVENTO", "CREATE", uuid(), Map.of("talhaoId", talhao.getId(),
+                "nome", "Pulverização", "tipo", "APLICACAO",
+                "aplicacao", Map.of("produtos", List.of(Map.of("nome", "Fungicida A", "dose", 1, "unidade", "L/ha")))))).get(0);
+        assertThat(resultado.get("status").asString()).isEqualTo("ERROR");
+        assertThat(resultado.get("errorMessage").asString()).isEqualTo("Informe a carência do produto.");
+    }
+
     private tools.jackson.databind.JsonNode eventoNoPull(com.defulo.api.features.usuario.model.Usuario quem)
             throws Exception {
         return corpo(get("/api/sync/pull?since=1970-01-01T00:00:00Z", quem)).get("items").valueStream()

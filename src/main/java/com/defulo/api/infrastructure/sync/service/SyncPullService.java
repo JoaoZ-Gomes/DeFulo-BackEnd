@@ -140,6 +140,7 @@ public class SyncPullService {
         data.put("quantidadeInformada", e.getQuantidadeInformada());
         data.put("responsavel", e.getResponsavel());
         data.put("status", e.getStatus() != null ? e.getStatus().name() : null);
+        data.put("aplicacao", e.getAplicacao());
         return item(TipoEntidade.EVENTO, e.getId(), data, e.getDataAtualizacao());
     }
 

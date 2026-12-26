@@ -53,6 +53,10 @@ public class EventoManejo {
     @Column(length = 20)
     private StatusEvento status;
 
+    /** Só em eventos do tipo APLICACAO. */
+    @Convert(converter = AplicacaoConverter.class)
+    private Aplicacao aplicacao;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "talhao_id")
     private Talhao talhao;
