@@ -1,5 +1,8 @@
 package com.defulo.api.infrastructure.sync.service;
 
+import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.Usuario;
+import com.defulo.api.infrastructure.security.AuthorizationService;
 import com.defulo.api.features.evento.model.EventoManejo;
 import com.defulo.api.features.evento.model.TipoEvento;
 import com.defulo.api.features.evento.repository.EventoRepository;
@@ -49,6 +52,7 @@ public class SyncService {
     private final InspecaoRepository inspecaoRepository;
     private final ProdutorRepository produtorRepository;
     private final SyncIdMappingRepository syncIdMappingRepository;
+    private final AuthorizationService authorizationService;
 
     // ─── CONSTANTES DE TIPO ────────────────────────────────────────────────────
 
@@ -257,6 +261,10 @@ public class SyncService {
     }
 
     private Long createInspecao(Map<String, Object> payload, String deviceId, String localId) {
+        // Mesma regra do InspecaoService: só engenheiro submete, e ele é o responsável pelo laudo.
+        authorizationService.exigirPerfil(Perfil.ENGENHEIRO);
+        Usuario engenheiro = authorizationService.getUsuarioAutenticado();
+
         Long talhaoId = resolveTalhaoId(payload, deviceId);
         Long fazendaId = resolveFazendaId(payload, deviceId);
         Talhao talhao = talhaoRepository.findById(talhaoId)
@@ -288,9 +296,7 @@ public class SyncService {
         inspecao.setRecomendacaoManejo(getString(payload, "recomendacaoManejo"));
         inspecao.setLatitude(getString(payload, "latitude"));
         inspecao.setLongitude(getString(payload, "longitude"));
-        if (fazenda.getProdutor() != null) {
-            inspecao.setEngenheiro(fazenda.getProdutor());
-        }
+        inspecao.setEngenheiro(engenheiro);
 
         return inspecaoRepository.save(inspecao).getId();
     }
