@@ -183,7 +183,9 @@ public class SyncService {
         Long id = id(payload);
         // Campo vazio não apaga o valor que está no servidor.
         Map<String, Object> campos = payload.entrySet().stream()
-                .filter(campo -> !vazio(campo.getValue()))
+                // Só a localização pode ser apagada: nela, texto vazio é uma edição de verdade.
+                .filter(campo -> !vazio(campo.getValue())
+                        || ("localizacao".equals(campo.getKey()) && campo.getValue() != null))
                 .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
         return switch (tipo) {
             case FAZENDA -> fazendaService.atualizar(id, ler(campos, FazendaUpdateRequestDTO.class)).id();

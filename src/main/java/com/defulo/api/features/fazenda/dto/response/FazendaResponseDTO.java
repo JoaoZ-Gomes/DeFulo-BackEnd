@@ -14,5 +14,6 @@ public record FazendaResponseDTO(
         String cultura,
         Long produtorId,
         String nomeProdutor,
-        LocalDateTime dataCriacao
+        LocalDateTime dataCriacao,
+        String localizacao
 ) {}

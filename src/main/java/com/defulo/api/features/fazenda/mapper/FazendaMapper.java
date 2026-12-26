@@ -21,7 +21,8 @@ public class FazendaMapper {
                 entity.getCultura(),
                 entity.getProdutor().getId(),
                 entity.getProdutor().getNome(),
-                entity.getDataCriacao()
+                entity.getDataCriacao(),
+                entity.getLocalizacao()
         );
     }
 }

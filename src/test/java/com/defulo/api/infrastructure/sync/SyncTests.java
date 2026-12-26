@@ -253,4 +253,35 @@ class SyncTests extends ApiTestBase {
         assertThat(corpo(get("/api/sync/pull?since=1970-01-01T00:00:00Z", dono)).get("items").get(0).get("data")
                 .get("produtorNome").asString()).isEqualTo(dono.getNome());
     }
+
+    @Test
+    void capinaEAceitaEChegaAosOutrosAparelhos() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+
+        var resultado = push(dono, item("EVENTO", "CREATE", uuid(),
+                Map.of("talhaoId", talhao.getId(), "nome", "CAPINA", "tipo", "CAPINA"))).get(0);
+
+        assertThat(resultado.get("status").asString()).as(resultado.toString()).isEqualTo("SUCCESS");
+        assertThat(eventoNoPull(dono).get("tipo").asString()).isEqualTo("CAPINA");
+    }
+
+    @Test
+    void localizacaoDaFazendaEGuardadaEPodeSerApagada() throws Exception {
+        var dono = produtor();
+        long id = push(dono, item("FAZENDA", "CREATE", uuid(), Map.of("nome", "Boa", "areaTotal", 10,
+                "localizacao", "Estrada 1", "produtorId", dono.getId()))).get(0).get("remoteId").asLong();
+        assertThat(localizacaoNoPull(dono)).isEqualTo("Estrada 1");
+
+        push(dono, item("FAZENDA", "UPDATE", uuid(), Map.of("id", id, "nome", "Boa 2")));
+        get("/api/fazendas/" + id, dono).andExpect(jsonPath("$.localizacao").value("Estrada 1"));
+
+        push(dono, item("FAZENDA", "UPDATE", uuid(), Map.of("id", id, "localizacao", "")));
+        assertThat(localizacaoNoPull(dono)).isEmpty();
+    }
+
+    private String localizacaoNoPull(com.defulo.api.features.usuario.model.Usuario quem) throws Exception {
+        return corpo(get("/api/sync/pull?since=1970-01-01T00:00:00Z", quem)).get("items").get(0).get("data")
+                .get("localizacao").asString();
+    }
 }

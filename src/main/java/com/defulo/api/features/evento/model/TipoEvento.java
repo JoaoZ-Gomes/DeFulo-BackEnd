@@ -9,8 +9,5 @@ public enum TipoEvento {
     APLICACAO,
     PLANTIO,
     COLHEITA,
-
-
-
-
+    CAPINA
 }

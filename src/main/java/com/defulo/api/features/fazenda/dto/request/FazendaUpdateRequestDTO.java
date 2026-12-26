@@ -18,6 +18,9 @@ public record FazendaUpdateRequestDTO(
         BigDecimal areaTotal,
 
         @Size(max = 50, message = "A cultura deve ter no máximo 50 caracteres.")
-        String cultura
+        String cultura,
+
+        @Size(max = 200, message = "A localização deve ter no máximo 200 caracteres.")
+        String localizacao
 
 ) {}

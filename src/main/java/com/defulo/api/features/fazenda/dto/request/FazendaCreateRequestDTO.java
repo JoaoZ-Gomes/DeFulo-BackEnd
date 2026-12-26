@@ -25,6 +25,9 @@ public record FazendaCreateRequestDTO(
         String cultura,
 
         @NotNull(message = "O ID do produtor é obrigatório.")
-        Long produtorId
+        Long produtorId,
+
+        @Size(max = 200, message = "A localização deve ter no máximo 200 caracteres.")
+        String localizacao
 
 ) {}
