@@ -8,6 +8,9 @@ public record LoginResponse(
     @Schema(description = "Token JWT válido por 2 horas", example = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...")
     String token,
 
+    @Schema(description = "Código para renovar o token em /api/auth/refresh. Vale 30 dias a partir do último uso")
+    String refreshToken,
+
     @Schema(description = "ID do usuário", example = "1")
     Long id,
 

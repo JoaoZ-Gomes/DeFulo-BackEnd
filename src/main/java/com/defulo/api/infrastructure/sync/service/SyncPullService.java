@@ -116,6 +116,8 @@ public class SyncPullService {
         data.put("area", t.getArea());
         data.put("cultura", t.getCultura());
         data.put("fazendaId", t.getFazenda().getId());
+        // O RTV não recebe a fazenda, mas o app precisa do nome para mostrar o talhão.
+        data.put("fazendaNome", t.getFazenda().getNome());
         data.put("limiteCriticoUmidade", t.getLimiteCriticoUmidade());
         data.put("dataPlantio", t.getDataPlantio() != null ? t.getDataPlantio().toString() : null);
         data.put("dataCriacao", DataHora.emUtc(t.getDataCriacao()));

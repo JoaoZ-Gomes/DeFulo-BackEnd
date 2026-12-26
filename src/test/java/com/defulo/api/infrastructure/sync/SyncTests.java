@@ -128,6 +128,8 @@ class SyncTests extends ApiTestBase {
         assertThat(corpo(get("/api/sync/pull?since=" + agora, rtv)).get("items").valueStream()
                 .map(i -> i.get("entityType").asString() + i.get("remoteId").asLong()))
                 .containsExactly("TALHAO" + talhao.getId());
+        assertThat(corpo(get("/api/sync/pull?since=" + agora, rtv)).get("items").get(0).get("data")
+                .get("fazendaNome").asString()).isEqualTo("Original");
     }
 
     @Test

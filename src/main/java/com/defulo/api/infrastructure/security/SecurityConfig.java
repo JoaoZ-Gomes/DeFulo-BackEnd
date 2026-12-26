@@ -57,7 +57,7 @@ public class SecurityConfig {
                     req.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
 
                     // Auth: aberto para todos
-                    req.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll();
+                    req.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll();
 
                     // Cadastro aberto; engenheiro e RTV ficam pendentes até um administrador aprovar
                     req.requestMatchers(HttpMethod.POST, "/api/produtores").permitAll();

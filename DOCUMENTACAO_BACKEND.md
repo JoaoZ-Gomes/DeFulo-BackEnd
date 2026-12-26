@@ -43,6 +43,7 @@ O backend está em um estágio inicial funcional, com os principais recursos CRU
 - `POST /api/engenheiros`
 
 - `POST /api/auth/refresh`
+- `POST /api/auth/logout`
 
 #### Sincronização
 - `POST /api/sync/push`
@@ -110,6 +111,7 @@ O backend está em um estágio inicial funcional, com os principais recursos CRU
 | `RTV` | Só o talhão vinculado pelo administrador | Só o próprio cadastro |
 
 - Laudos de inspeção: só o engenheiro cria, e só o responsável altera ou exclui.
+- O token de acesso vale 2 horas. O `refreshToken` do login renova por 30 dias a partir do último uso e é cancelado no logout.
 - O login bloqueia por 15 minutos depois de 5 senhas erradas.
 - O sync usa os mesmos services do REST, com as mesmas permissões.
 

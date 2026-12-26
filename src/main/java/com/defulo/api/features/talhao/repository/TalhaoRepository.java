@@ -25,9 +25,12 @@ public interface TalhaoRepository extends JpaRepository<Talhao, Long> {
     long countByFazendaId(Long fazendaId);
 
     /** Lista talhões modificados após um determinado momento (para pull sync incremental). */
+    @EntityGraph(attributePaths = "fazenda")
     List<Talhao> findByDataAtualizacaoGreaterThanEqual(LocalDateTime desde);
 
+    @EntityGraph(attributePaths = "fazenda")
     List<Talhao> findByFazendaProdutorIdAndDataAtualizacaoGreaterThanEqual(Long produtorId, LocalDateTime desde);
 
+    @EntityGraph(attributePaths = "fazenda")
     List<Talhao> findByIdAndDataAtualizacaoGreaterThanEqual(Long id, LocalDateTime desde);
 }
