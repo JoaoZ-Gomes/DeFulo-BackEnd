@@ -6,21 +6,38 @@ API Spring Boot do sistema DeFulo. Para o contexto de negócio, veja `context.md
 
 O banco de dados (Postgres/Neon) é configurado via variáveis de ambiente — não há credenciais no repositório.
 
-Copie o modelo, preencha e rode (o `.env` é ignorado pelo git e lido automaticamente):
-
 ```bash
-cp .env.example .env
+docker compose up -d        # Postgres local, só para desenvolvimento
+cp .env.example .env        # preencha API_SECURITY_TOKEN_SECRET
 ./mvnw spring-boot:run      # Windows: ./mvnw.cmd spring-boot:run
 ```
 
+O `.env` é ignorado pelo git e lido automaticamente. O profile `dev` usa **sempre** o banco local do
+`compose.yaml`, mesmo que `DB_URL` aponte para outro, para os dados de teste nunca irem para produção.
+
 | Variável | Uso |
 |---|---|
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Conexão com o Postgres |
-| `API_SECURITY_TOKEN_SECRET` | Chave que assina o JWT, em base64 (`openssl rand -base64 48`). Obrigatória: sem ela a API não sobe |
-| `SPRING_PROFILES_ACTIVE` | `dev` liga Swagger, log de SQL e usuários de teste. **Não definir como `dev` em produção** |
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Postgres usado fora do profile `dev` |
+| `API_SECURITY_TOKEN_SECRET` | Chave que assina o JWT, em base64 (`openssl rand -base64 48`). Obrigatória |
+| `SPRING_PROFILES_ACTIVE` | `dev` liga Swagger, log de SQL, usuários de teste e o banco local. **Não definir em produção** |
+| `ADMIN_EMAIL`, `ADMIN_SENHA` | Criam o primeiro administrador, se ainda não houver nenhum. Senha com 12 caracteres ou mais |
+| `CORS_ORIGENS` | Sites que podem chamar a API pelo navegador, separados por vírgula. O app instalado não precisa |
+| `DEV_DB_URL`, `DEV_DB_USERNAME`, `DEV_DB_PASSWORD` | Opcionais: trocam o banco do profile `dev` |
 
-Use banco, senha e chave JWT diferentes em desenvolvimento e produção. Os testes (`./mvnw verify`)
-também precisam dessas variáveis e **gravam no banco configurado**: nunca aponte para o de produção.
+## Testes e formatação
+
+```bash
+./mvnw verify               # testes, cobertura e formatação (precisa do Docker rodando)
+./mvnw spotless:apply       # corrige a formatação
+```
+
+Os testes sobem um Postgres descartável e nunca usam o banco do `.env`.
+O relatório de cobertura fica em `target/site/jacoco/index.html`.
+
+## Produção
+
+Verificação de saúde para a hospedagem: `GET /actuator/health`. O app usa `GET /api/health`.
+As datas são gravadas em UTC.
 
 Ao subir, o Flyway aplica as migrations em `src/main/resources/db/migration` automaticamente (`spring.flyway.enabled=true`).
 
