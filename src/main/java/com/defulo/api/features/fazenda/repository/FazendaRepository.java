@@ -29,7 +29,9 @@ public interface FazendaRepository extends JpaRepository<Fazenda, Long> {
     @EntityGraph(attributePaths = "produtor")
     Page<Fazenda> findAll(Pageable pageable);
 
+    @EntityGraph(attributePaths = "produtor")
     List<Fazenda> findByDataAtualizacaoGreaterThanEqual(LocalDateTime desde);
 
+    @EntityGraph(attributePaths = "produtor")
     List<Fazenda> findByProdutorIdAndDataAtualizacaoGreaterThanEqual(Long produtorId, LocalDateTime desde);
 }
