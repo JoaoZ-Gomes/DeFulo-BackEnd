@@ -51,6 +51,7 @@ public class FazendaService {
         fazenda.setNome(dto.nome());
         fazenda.setAreaTotal(dto.areaTotal());
         fazenda.setCultura(dto.cultura());
+        fazenda.setLocalizacao(dto.localizacao());
         fazenda.setProdutor(produtor);
 
         return mapper.toResponseDTO(fazendaRepository.save(fazenda));
@@ -108,6 +109,9 @@ public class FazendaService {
         }
         if (dto.cultura() != null) {
             fazenda.setCultura(dto.cultura());
+        }
+        if (dto.localizacao() != null) {
+            fazenda.setLocalizacao(dto.localizacao());
         }
 
         return mapper.toResponseDTO(fazendaRepository.save(fazenda));

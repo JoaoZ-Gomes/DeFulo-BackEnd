@@ -32,6 +32,10 @@ public class Fazenda {
     @Column(length = 50)
     private String cultura;
 
+    /** Texto livre. Nulo: nunca informada; vazio: apagada pelo usuário. */
+    @Column(length = 200)
+    private String localizacao;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "produtor_id", nullable = false)
     private Produtor produtor;
