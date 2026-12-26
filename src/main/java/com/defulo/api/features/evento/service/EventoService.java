@@ -8,6 +8,7 @@ import com.defulo.api.features.evento.model.EventoManejo;
 import com.defulo.api.features.evento.repository.EventoRepository;
 import com.defulo.api.features.rtv.model.Rtv;
 import com.defulo.api.features.rtv.repository.RtvRepository;
+import com.defulo.api.features.safra.service.SafraService;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.features.usuario.model.Perfil;
@@ -31,6 +32,7 @@ public class EventoService {
     private final EventoMapper mapper;
     private final TalhaoRepository talhaoRepository;
     private final RtvRepository rtvRepository;
+    private final SafraService safraService;
     private final AuthorizationService authorizationService;
     private final RegistroDeExclusoes exclusoes;
 
@@ -46,6 +48,7 @@ public class EventoService {
         EventoManejo evento = mapper.toEntity(dto);
         evento.setData(data);
         evento.setTalhao(talhao);
+        evento.setSafra(safraService.paraRegistro(talhao, dto.safraId()));
         vincularRtvAutenticado(evento);
 
         return mapper.toResponseDTO(repository.save(evento));

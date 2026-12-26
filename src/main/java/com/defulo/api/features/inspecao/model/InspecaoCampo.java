@@ -1,6 +1,7 @@
 package com.defulo.api.features.inspecao.model;
 
 import com.defulo.api.features.fazenda.model.Fazenda;
+import com.defulo.api.features.safra.model.Safra;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.usuario.model.Usuario;
 import jakarta.persistence.*;
@@ -117,6 +118,11 @@ public class InspecaoCampo {
      */
     @Column(name = "foto_url", length = 500)
     private String fotoUrl;
+
+    /** Nula no que foi registrado sem safra aberta. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "safra_id")
+    private Safra safra;
 
     /** Vazia se o engenheiro não fez contagem. */
     @Convert(converter = AmostragensConverter.class)

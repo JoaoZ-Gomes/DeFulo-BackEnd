@@ -30,6 +30,7 @@ import java.util.List;
  * @param longitude Coordenada GPS
  * @param fotoBase64 Foto codificada em Base64 (opcional — null se não houver)
  * @param amostragens Contagens por praga (opcional)
+ * @param safraId Safra do talhão (opcional)
  * @param createdAt Timestamp de criação no dispositivo (ISO 8601 UTC)
  */
 public record InspecaoSyncRequestDTO(
@@ -68,6 +69,9 @@ public record InspecaoSyncRequestDTO(
 
         @Size(max = 20, message = "O laudo aceita até 20 amostragens.")
         List<@NotNull(message = "Amostragem inválida.") @Valid Amostragem> amostragens,
+
+        /** Opcional: sem ela, o laudo entra na safra aberta do talhão. */
+        Long safraId,
 
         OffsetDateTime createdAt
 ) {}

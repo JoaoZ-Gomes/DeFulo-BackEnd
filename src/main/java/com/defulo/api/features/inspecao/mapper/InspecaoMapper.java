@@ -22,6 +22,7 @@ public class InspecaoMapper {
                 entity.getLongitude(),
                 entity.getFotoUrl(),
                 entity.getAmostragens(),
+                entity.getSafra() != null ? entity.getSafra().getId() : null,
                 entity.getTalhao().getId(),
                 entity.getFazenda().getId(),
                 entity.getEngenheiro().getId(),

@@ -8,6 +8,7 @@ import com.defulo.api.features.inspecao.model.EstagioFenologico;
 import com.defulo.api.features.inspecao.model.InspecaoCampo;
 import com.defulo.api.features.inspecao.model.NivelInfestacao;
 import com.defulo.api.features.inspecao.repository.InspecaoRepository;
+import com.defulo.api.features.safra.service.SafraService;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.features.usuario.model.Perfil;
@@ -44,6 +45,7 @@ public class InspecaoService {
     private final InspecaoMapper mapper;
     private final AuthorizationService authorizationService;
     private final FileStorageService fileStorageService;
+    private final SafraService safraService;
     private final RegistroDeExclusoes exclusoes;
     private final ObjectMapper objectMapper;
     private final TransactionTemplate transacao;
@@ -100,6 +102,7 @@ public class InspecaoService {
         inspecao.setLatitude(dto.latitude());
         inspecao.setLongitude(dto.longitude());
         inspecao.setAmostragens(dto.amostragens());
+        inspecao.setSafra(safraService.paraRegistro(talhao, dto.safraId()));
         inspecao.setDataInspecao(
                 dto.createdAt() != null ? DataHora.doAparelho(dto.createdAt()) : LocalDateTime.now());
         if (dto.fotoBase64() != null && !dto.fotoBase64().isBlank()) {

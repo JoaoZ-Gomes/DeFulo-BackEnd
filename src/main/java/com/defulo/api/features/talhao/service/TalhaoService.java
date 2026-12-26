@@ -4,6 +4,7 @@ import com.defulo.api.features.evento.repository.EventoRepository;
 import com.defulo.api.features.fazenda.model.Fazenda;
 import com.defulo.api.features.fazenda.repository.FazendaRepository;
 import com.defulo.api.features.inspecao.repository.InspecaoRepository;
+import com.defulo.api.features.safra.repository.SafraRepository;
 import com.defulo.api.features.talhao.dto.request.TalhaoCreateRequestDTO;
 import com.defulo.api.features.talhao.dto.request.TalhaoUpdateRequestDTO;
 import com.defulo.api.features.talhao.dto.response.TalhaoResponseDTO;
@@ -30,6 +31,7 @@ public class TalhaoService {
     private final FazendaRepository fazendaRepository;
     private final EventoRepository eventoRepository;
     private final InspecaoRepository inspecaoRepository;
+    private final SafraRepository safraRepository;
     private final TalhaoMapper mapper;
     private final AuthorizationService authorizationService;
     private final RegistroDeExclusoes exclusoes;
@@ -123,6 +125,10 @@ public class TalhaoService {
                     "Não é possível excluir este talhão pois ele possui " + totalEventos
                             + " evento(s) de manejo e " + totalInspecoes
                             + " inspeção(ões) registrados.");
+        }
+
+        if (safraRepository.existsByTalhaoId(id)) {
+            throw new RegraDeNegocioException("Não é possível excluir este talhão pois ele possui safras.");
         }
 
         exclusoes.registrar(talhao);

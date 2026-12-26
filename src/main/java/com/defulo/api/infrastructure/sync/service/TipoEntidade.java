@@ -7,6 +7,7 @@ import java.util.Locale;
 enum TipoEntidade {
     FAZENDA,
     TALHAO,
+    SAFRA,
     EVENTO,
     INSPECAO,
     /** Nome usado pelo app para a inspeção. */
