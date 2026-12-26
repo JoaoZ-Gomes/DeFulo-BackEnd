@@ -41,6 +41,18 @@ As datas são gravadas em UTC.
 
 Ao subir, o Flyway aplica as migrations em `src/main/resources/db/migration` automaticamente (`spring.flyway.enabled=true`).
 
+### Hospedagem no Render
+
+`render.yaml` descreve o ambiente de teste, publicado a partir da `dev` quando o CI passa.
+
+1. No Render, **New → Blueprint**, conecte o GitHub e escolha este repositório.
+2. Preencha as variáveis pedidas. `DB_URL` começa com `jdbc:postgresql://` e termina com `?sslmode=require`,
+   sem usuário nem senha dentro. `ADMIN_SENHA` precisa de 12 caracteres ou mais.
+3. Depois do primeiro acesso como administrador, apague `ADMIN_EMAIL` e `ADMIN_SENHA` do painel.
+
+No plano gratuito, a API hiberna após 15 minutos sem uso, o primeiro acesso seguinte demora e o disco é apagado
+a cada reinício (as fotos em `storage` se perdem).
+
 ## Armazenamento de arquivos
 
 Fotos de evidência de inspeções são salvas em disco local, no caminho definido por `app.storage.base-path`

@@ -1,6 +1,7 @@
 package com.defulo.api.features.usuario.model;
 
 import jakarta.persistence.*;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -57,6 +58,10 @@ public class Usuario implements UserDetails {
 
     /** Talhão a que o RTV tem acesso. */
     private Long talhaoId;
+
+    /** Nulo se a senha nunca foi trocada. */
+    @Column(name = "senha_alterada_em")
+    private Instant senhaAlteradaEm;
 
     @Column(name = "data_criacao", nullable = false, updatable = false)
     private LocalDateTime dataCriacao;

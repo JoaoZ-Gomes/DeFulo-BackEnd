@@ -1,8 +1,6 @@
 package com.defulo.api.infrastructure.security;
 
 import com.defulo.api.features.usuario.model.Usuario;
-import com.defulo.api.features.usuario.repository.UsuarioRepository;
-import com.defulo.api.infrastructure.exception.InvalidTokenException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -18,15 +16,12 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Component
 public class SecurityFilter extends OncePerRequestFilter {
 
-    private final TokenService tokenService;
-    private final UsuarioRepository repository;
+    private final DonoDoToken donoDoToken;
     private final HandlerExceptionResolver resolver;
 
-    public SecurityFilter(TokenService tokenService,
-                          UsuarioRepository repository,
+    public SecurityFilter(DonoDoToken donoDoToken,
                           @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
-        this.tokenService = tokenService;
-        this.repository = repository;
+        this.donoDoToken = donoDoToken;
         this.resolver = resolver;
     }
 
@@ -37,10 +32,7 @@ public class SecurityFilter extends OncePerRequestFilter {
             String tokenJWT = recuperarToken(request);
 
             if (tokenJWT != null) {
-                String subject = tokenService.getSubject(tokenJWT);
-                Usuario usuario = repository.findByEmail(subject)
-                        .filter(Usuario::isEnabled)
-                        .orElseThrow(() -> new InvalidTokenException("Token JWT inválido ou expirado!"));
+                Usuario usuario = donoDoToken.buscar(tokenJWT);
 
                 UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(usuario, null, usuario.getAuthorities());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
