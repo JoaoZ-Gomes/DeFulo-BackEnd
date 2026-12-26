@@ -1,7 +1,7 @@
 package com.defulo.api.features.evento.controller;
 
-import com.defulo.api.features.evento.dto.request.EventoCreateRequestDto;
-import com.defulo.api.features.evento.dto.request.EventoUpdateDTO;
+import com.defulo.api.features.evento.dto.request.EventoCreateRequestDTO;
+import com.defulo.api.features.evento.dto.request.EventoUpdateRequestDTO;
 import com.defulo.api.features.evento.dto.response.EventoResponseDTO;
 import com.defulo.api.features.evento.service.EventoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -49,7 +49,7 @@ public class EventoController {
             @ApiResponse(responseCode = "400", description = "Dados inválidos ou talhão não encontrado")
     })
     public ResponseEntity<EventoResponseDTO> criar(
-            @RequestBody @Valid EventoCreateRequestDto dto) {
+            @RequestBody @Valid EventoCreateRequestDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
     }
 
@@ -90,7 +90,7 @@ public class EventoController {
     })
     public ResponseEntity<EventoResponseDTO> atualizar(
             @PathVariable Long id,
-            @RequestBody @Valid EventoUpdateDTO dto) {
+            @RequestBody @Valid EventoUpdateRequestDTO dto) {
         return ResponseEntity.ok(service.atualizar(id, dto));
     }
 

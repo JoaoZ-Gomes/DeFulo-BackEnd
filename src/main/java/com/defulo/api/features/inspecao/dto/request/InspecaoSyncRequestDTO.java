@@ -1,10 +1,9 @@
 package com.defulo.api.features.inspecao.dto.request;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-
-import java.time.LocalDateTime;
+import jakarta.validation.constraints.Pattern;
+import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
@@ -32,6 +31,7 @@ import java.util.List;
 public record InspecaoSyncRequestDTO(
 
         @NotBlank(message = "localId é obrigatório para idempotência")
+        @Pattern(regexp = "[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", message = "localId deve ser um UUID")
         String localId,
 
         @NotBlank(message = "deviceId é obrigatório para rastreabilidade")
@@ -62,6 +62,5 @@ public record InspecaoSyncRequestDTO(
         /** Foto em Base64 — opcional. Null se o agrônomo não fotografou. */
         String fotoBase64,
 
-        @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss'Z'")
-        LocalDateTime createdAt
+        OffsetDateTime createdAt
 ) {}

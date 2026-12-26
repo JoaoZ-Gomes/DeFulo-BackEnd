@@ -1,6 +1,7 @@
 package com.defulo.api.features.usuario.dto.response;
 
 import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.StatusCadastro;
 import java.time.LocalDateTime;
 
 /**
@@ -13,6 +14,7 @@ public record UsuarioResponseDTO(
         String cpf,
         String telefone,
         Perfil perfil,
+        StatusCadastro statusCadastro,
         Long talhaoId,
         LocalDateTime dataCriacao,
         LocalDateTime dataAtualizacao

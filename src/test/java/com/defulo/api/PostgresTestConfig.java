@@ -12,7 +12,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestConfiguration(proxyBeanMethods = false)
 public class PostgresTestConfig {
 
-    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17");
+    private static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine")
+            .withCommand("postgres", "-c", "fsync=off");
 
     @Bean
     @ServiceConnection

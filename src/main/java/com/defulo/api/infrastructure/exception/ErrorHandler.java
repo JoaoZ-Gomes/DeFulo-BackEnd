@@ -1,209 +1,186 @@
 package com.defulo.api.infrastructure.exception;
 
 import java.time.LocalDateTime;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
-
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.MessageSourceResolvable;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.core.PropertyReferenceException;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /**
- * Manipulador global de exceções para a API.
- * Trata todas as exceções não capturadas e retorna respostas HTTP padronizadas
- * com corpo estruturado.
+ * Transforma exceções em respostas HTTP com o mesmo formato em toda a API:
+ * {@code timestamp}, {@code status}, {@code erro} e {@code mensagem}
+ * ({@code campos} no lugar da mensagem em erros de validação).
  */
+@Slf4j
 @RestControllerAdvice
 public class ErrorHandler {
 
-    // =====================================================
-    // VALIDAÇÃO
-    // =====================================================
+    // ─── Requisição inválida (400) ───────────────────────────────────────────
 
-    /**
-     * Trata exceções de validação de campos.
-     * Lançada quando {@code @Valid} falha em algum campo do RequestBody.
-     *
-     * @param ex a exceção de validação
-     * @return ResponseEntity com mapa de erros de campo e HTTP 400
-     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, Object>> handleValidationExceptions(
-            MethodArgumentNotValidException ex) {
+    public ResponseEntity<Map<String, Object>> validacao(MethodArgumentNotValidException ex) {
+        Map<String, String> campos = new LinkedHashMap<>();
+        ex.getBindingResult().getAllErrors().forEach(erro -> campos.put(
+                erro instanceof FieldError campo ? campo.getField() : erro.getObjectName(),
+                erro.getDefaultMessage()));
+        return validacao(campos);
+    }
 
-        Map<String, String> fieldErrors = new HashMap<>();
-        ex.getBindingResult().getAllErrors().forEach(error -> {
-            String fieldName = error instanceof FieldError
-                    ? ((FieldError) error).getField()
-                    : error.getObjectName();
-            String errorMessage = error.getDefaultMessage();
-            fieldErrors.put(fieldName, errorMessage);
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, Object>> validacaoDeParametros(HandlerMethodValidationException ex) {
+        Map<String, String> campos = new LinkedHashMap<>();
+        ex.getParameterValidationResults().forEach(resultado -> {
+            String parametro = resultado.getMethodParameter().getParameterName();
+            String item = resultado.getContainerIndex() == null
+                    ? parametro : parametro + "[" + resultado.getContainerIndex() + "]";
+            for (MessageSourceResolvable erro : resultado.getResolvableErrors()) {
+                String campo = erro instanceof FieldError f ? item + "." + f.getField() : item;
+                campos.put(campo, erro.getDefaultMessage());
+            }
         });
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("erro", "Erro de validação");
-        body.put("campos", fieldErrors);
-
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+        return validacao(campos);
     }
 
-    // =====================================================
-    // REGRA DE NEGÓCIO
-    // =====================================================
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> corpoIlegivel(HttpMessageNotReadableException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "O corpo da requisição está ausente ou tem um valor em formato inválido.");
+    }
 
-    /**
-     * Trata exceções de regra de negócio violada.
-     * Exemplos: email duplicado, CPF inválido, dados inconsistentes.
-     *
-     * @param ex a exceção de regra de negócio
-     * @return ResponseEntity com mensagem de erro e HTTP 400
-     */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> tipoInvalido(MethodArgumentTypeMismatchException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Valor inválido para o parâmetro '" + ex.getName() + "'.");
+    }
+
+    @ExceptionHandler(PropertyReferenceException.class)
+    public ResponseEntity<Map<String, Object>> ordenacaoInvalida(PropertyReferenceException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Requisição inválida",
+                "Não é possível ordenar por '" + ex.getPropertyName() + "'.");
+    }
+
     @ExceptionHandler(RegraDeNegocioException.class)
-    public ResponseEntity<Map<String, Object>> handleRegraDeNegocioException(
-            RegraDeNegocioException ex) {
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.BAD_REQUEST.value());
-        body.put("erro", "Regra de negócio violada");
-        body.put("mensagem", ex.getMessage());
-
-        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+    public ResponseEntity<Map<String, Object>> regraDeNegocio(RegraDeNegocioException ex) {
+        return resposta(HttpStatus.BAD_REQUEST, "Regra de negócio violada", ex.getMessage());
     }
 
-    // =====================================================
-    // RECURSO NÃO ENCONTRADO
-    // =====================================================
+    // ─── Autenticação e permissão (401, 403, 429) ────────────────────────────
 
-    /**
-     * Trata exceções de recurso não encontrado.
-     * Lançada quando uma consulta por ID retorna vazio.
-     *
-     * @param ex a exceção de recurso não encontrado
-     * @return ResponseEntity com mensagem de erro e HTTP 404
-     */
-    @ExceptionHandler(RecursoNaoEncontradoException.class)
-    public ResponseEntity<Map<String, Object>> handleRecursoNaoEncontradoException(
-            RecursoNaoEncontradoException ex) {
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.NOT_FOUND.value());
-        body.put("erro", "Recurso não encontrado");
-        body.put("mensagem", ex.getMessage());
-
-        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
-    }
-
-    // =====================================================
-    // AUTENTICAÇÃO
-    // =====================================================
-
-    /**
-     * Trata exceções de autenticação falha.
-     * Lançada quando email ou senha estão incorretos.
-     *
-     * @param ex a exceção de autenticação
-     * @return ResponseEntity com mensagem de erro e HTTP 401
-     */
     @ExceptionHandler(AuthenticationException.class)
-    public ResponseEntity<Map<String, Object>> handleAuthenticationException(
-            AuthenticationException ex) {
+    public ResponseEntity<Map<String, Object>> autenticacao(AuthenticationException ex) {
+        String mensagem = "Faça login para acessar este recurso.";
+        if (ex instanceof BadCredentialsException) {
+            mensagem = "Email ou senha incorretos.";
+        } else if (ex instanceof DisabledException) {
+            mensagem = "Cadastro aguardando aprovação de um administrador.";
+        }
+        return resposta(HttpStatus.UNAUTHORIZED, "Falha na autenticação", mensagem);
+    }
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.UNAUTHORIZED.value());
-        body.put("erro", "Falha na autenticação");
-        body.put("mensagem", "Email ou senha incorretos.");
-
-        return new ResponseEntity<>(body, HttpStatus.UNAUTHORIZED);
+    @ExceptionHandler(InvalidTokenException.class)
+    public ResponseEntity<Map<String, Object>> tokenInvalido(InvalidTokenException ex) {
+        return resposta(HttpStatus.UNAUTHORIZED, "Token inválido ou expirado", ex.getMessage());
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, Object>> handleAccessDeniedException(
-            AccessDeniedException ex) {
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.FORBIDDEN.value());
-        body.put("erro", "Acesso negado");
-        body.put("mensagem", ex.getMessage());
-
-        return new ResponseEntity<>(body, HttpStatus.FORBIDDEN);
+    public ResponseEntity<Map<String, Object>> acessoNegado(AccessDeniedException ex) {
+        return resposta(HttpStatus.FORBIDDEN, "Acesso negado", ex.getMessage());
     }
 
-    // =====================================================
-    // TOKEN INVÁLIDO OU EXPIRADO
-    // =====================================================
-
-    /**
-     * Trata exceções de token JWT inválido ou expirado.
-     * Lançada quando o token no cabeçalho Authorization não é válido.
-     *
-     * @param ex a exceção de token inválido
-     * @return ResponseEntity com mensagem de erro e HTTP 401
-     */
-    @ExceptionHandler(InvalidTokenException.class)
-    public ResponseEntity<Map<String, Object>> handleInvalidTokenException(
-            InvalidTokenException ex) {
-
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.UNAUTHORIZED.value());
-        body.put("erro", "Token inválido ou expirado");
-        body.put("mensagem", ex.getMessage());
-
-        return new ResponseEntity<>(body, HttpStatus.UNAUTHORIZED);
+    @ExceptionHandler(MuitasTentativasException.class)
+    public ResponseEntity<Map<String, Object>> muitasTentativas(MuitasTentativasException ex) {
+        return resposta(HttpStatus.TOO_MANY_REQUESTS, "Muitas tentativas", ex.getMessage());
     }
 
-    // =====================================================
-    // INTEGRIDADE DO BANCO DE DADOS
-    // =====================================================
+    // ─── Recursos (404, 409) ─────────────────────────────────────────────────
 
-    /**
-     * Trata erros de integridade referencial ou restrições únicas do banco.
-     * Exemplos: email duplicado capturado no nível do DB, FK violada.
-     *
-     * @param ex a exceção de violação de integridade
-     * @return ResponseEntity com mensagem amigável e HTTP 409 (Conflict)
-     */
+    @ExceptionHandler(RecursoNaoEncontradoException.class)
+    public ResponseEntity<Map<String, Object>> naoEncontrado(RecursoNaoEncontradoException ex) {
+        return resposta(HttpStatus.NOT_FOUND, "Recurso não encontrado", ex.getMessage());
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
-    public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(
-            DataIntegrityViolationException ex) {
+    public ResponseEntity<Map<String, Object>> integridade(DataIntegrityViolationException ex) {
+        return resposta(HttpStatus.CONFLICT, "Violação de integridade de dados", mensagemDeIntegridade(ex));
+    }
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.CONFLICT.value());
-        body.put("erro", "Violação de integridade de dados");
-
-        String mensagem = "Operação violou uma restrição do banco de dados.";
-        String rootMsg = ex.getRootCause() != null ? ex.getRootCause().getMessage() : "";
-        if (rootMsg.contains("email")) {
-            mensagem = "Este e-mail já está em uso.";
-        } else if (rootMsg.contains("cpf")) {
-            mensagem = "Este CPF já está cadastrado.";
-        } else if (rootMsg.contains("uq_talhao_numero_fazenda")) {
-            mensagem = "Já existe um talhão com este número nesta fazenda.";
-        } else if (rootMsg.contains("fk_fazenda_produtor")) {
-            mensagem = "Não é possível excluir: este produtor ainda possui fazendas cadastradas.";
-        } else if (rootMsg.contains("fk_talhao_fazenda")) {
-            mensagem = "Não é possível excluir: esta fazenda ainda possui talhões cadastrados.";
-        } else if (rootMsg.contains("fk_evento_talhao")) {
-            mensagem = "Não é possível excluir: este talhão ainda possui eventos de manejo registrados.";
-        } else if (rootMsg.contains("fk_inspecao_talhao") || rootMsg.contains("fk_inspecao_fazenda")
-                || rootMsg.contains("fk_inspecao_engenheiro")) {
-            mensagem = "Não é possível excluir: existem inspeções de campo vinculadas a este registro.";
+    /** Traduz a constraint violada para uma mensagem que o usuário entende. */
+    public static String mensagemDeIntegridade(DataIntegrityViolationException ex) {
+        String causa = ex.getRootCause() != null ? String.valueOf(ex.getRootCause().getMessage()) : "";
+        if (causa.contains("fk_fazenda_produtor")) {
+            return "Não é possível excluir: este produtor ainda possui fazendas cadastradas.";
         }
-        body.put("mensagem", mensagem);
+        if (causa.contains("fk_talhao_fazenda")) {
+            return "Não é possível excluir: esta fazenda ainda possui talhões cadastrados.";
+        }
+        if (causa.contains("fk_evento_talhao")) {
+            return "Não é possível excluir: este talhão ainda possui eventos de manejo registrados.";
+        }
+        if (causa.contains("fk_inspecao_")) {
+            return "Não é possível excluir: existem inspeções de campo vinculadas a este registro.";
+        }
+        if (causa.contains("uq_talhao_numero_fazenda")) {
+            return "Já existe um talhão com este número nesta fazenda.";
+        }
+        if (causa.contains("usuarios_email_key")) {
+            return "Este e-mail já está em uso.";
+        }
+        if (causa.contains("usuarios_cpf_key")) {
+            return "Este CPF já está cadastrado.";
+        }
+        return "Operação violou uma restrição do banco de dados.";
+    }
 
-        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
+    // ─── Demais erros ────────────────────────────────────────────────────────
+
+    /** Erros do próprio Spring mantêm o status; qualquer outro vira 500 sem expor detalhes. */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, Object>> demais(Exception ex) {
+        if (ex instanceof ErrorResponse erro) {
+            HttpStatusCode status = erro.getStatusCode();
+            return status.value() == HttpStatus.NOT_FOUND.value()
+                    ? resposta(status, "Recurso não encontrado", "Rota não encontrada.")
+                    : resposta(status, "Requisição inválida", erro.getBody().getDetail());
+        }
+        log.error("Erro inesperado", ex);
+        return resposta(HttpStatus.INTERNAL_SERVER_ERROR, "Erro interno",
+                "Ocorreu um erro inesperado. Tente novamente mais tarde.");
+    }
+
+    private static ResponseEntity<Map<String, Object>> validacao(Map<String, String> campos) {
+        Map<String, Object> corpo = corpo(HttpStatus.BAD_REQUEST, "Erro de validação");
+        corpo.put("campos", campos);
+        return ResponseEntity.badRequest().body(corpo);
+    }
+
+    private static ResponseEntity<Map<String, Object>> resposta(HttpStatusCode status, String erro, String mensagem) {
+        Map<String, Object> corpo = corpo(status, erro);
+        corpo.put("mensagem", mensagem);
+        return ResponseEntity.status(status).body(corpo);
+    }
+
+    private static Map<String, Object> corpo(HttpStatusCode status, String erro) {
+        Map<String, Object> corpo = new LinkedHashMap<>();
+        corpo.put("timestamp", LocalDateTime.now());
+        corpo.put("status", status.value());
+        corpo.put("erro", erro);
+        return corpo;
     }
 }

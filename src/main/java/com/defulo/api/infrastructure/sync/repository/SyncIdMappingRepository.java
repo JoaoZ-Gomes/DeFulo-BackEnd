@@ -8,8 +8,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface SyncIdMappingRepository extends JpaRepository<SyncIdMapping, Long> {
 
-    /** Verifica se um item já foi processado (idempotência). */
-    boolean existsByLocalIdAndDeviceIdAndEntityType(String localId, String deviceId, String entityType);
 
     /** Busca o mapeamento para obter o remoteId de um item já processado. */
     Optional<SyncIdMapping> findByLocalIdAndDeviceIdAndEntityType(

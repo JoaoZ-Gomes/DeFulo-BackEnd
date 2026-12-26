@@ -3,7 +3,8 @@ package com.defulo.api.features.usuario.controller;
 import com.defulo.api.features.usuario.dto.request.UsuarioCreateRequestDTO;
 import com.defulo.api.features.usuario.dto.request.UsuarioUpdateRequestDTO;
 import com.defulo.api.features.usuario.dto.response.UsuarioResponseDTO;
-import com.defulo.api.features.usuario.service.UsuarioIService;
+import com.defulo.api.features.usuario.model.StatusCadastro;
+import com.defulo.api.features.usuario.service.UsuarioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -29,7 +30,7 @@ import org.springframework.web.bind.annotation.*;
 @SecurityRequirement(name = "bearerAuth")
 public class UsuarioController {
 
-    private final UsuarioIService usuarioService;
+    private final UsuarioService usuarioService;
 
     @PostMapping
     @Operation(summary = "Criar novo usuário", description = "Cria um novo usuário com dados básicos")
@@ -43,14 +44,15 @@ public class UsuarioController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar usuários", description = "Lista todos os usuários com paginação")
+    @Operation(summary = "Listar usuários", description = "Só para administradores. Use ?status=PENDENTE para ver quem aguarda aprovação.")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Lista de usuários"),
             @ApiResponse(responseCode = "401", description = "Não autenticado")
     })
     public ResponseEntity<Page<UsuarioResponseDTO>> listar(
+            @RequestParam(required = false) StatusCadastro status,
             @PageableDefault(size = 10, sort = "nome") Pageable pageable) {
-        return ResponseEntity.ok(usuarioService.buscarTodos(pageable));
+        return ResponseEntity.ok(usuarioService.buscarTodos(status, pageable));
     }
 
     @GetMapping("/{id}")
@@ -73,6 +75,17 @@ public class UsuarioController {
             @PathVariable Long id,
             @RequestBody @Valid UsuarioUpdateRequestDTO dto) {
         return ResponseEntity.ok(usuarioService.atualizar(id, dto));
+    }
+
+    @PutMapping("/{id}/aprovacao")
+    @Operation(summary = "Aprovar cadastro", description = "Libera o login de um engenheiro ou RTV. Só para administradores.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Cadastro aprovado"),
+            @ApiResponse(responseCode = "403", description = "Quem chamou não é administrador"),
+            @ApiResponse(responseCode = "404", description = "Usuário não encontrado")
+    })
+    public ResponseEntity<UsuarioResponseDTO> aprovar(@PathVariable Long id) {
+        return ResponseEntity.ok(usuarioService.aprovar(id));
     }
 
     @DeleteMapping("/{id}")

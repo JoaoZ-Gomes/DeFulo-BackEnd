@@ -7,9 +7,11 @@ import com.defulo.api.features.produtor.dto.response.ProdutorResponseDTO;
 import com.defulo.api.features.produtor.mapper.ProdutorMapper;
 import com.defulo.api.features.produtor.model.Produtor;
 import com.defulo.api.features.produtor.repository.ProdutorRepository;
-import com.defulo.api.features.usuario.repository.UsuarioRepository;
+import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.service.ValidadorCadastroUsuario;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
+import com.defulo.api.infrastructure.security.AuthorizationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -32,7 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class ProdutorService {
 
     private final ProdutorRepository repository;
-    private final UsuarioRepository usuarioRepository;
+    private final ValidadorCadastroUsuario validador;
+    private final AuthorizationService authorizationService;
     private final FazendaRepository fazendaRepository;
     private final ProdutorMapper mapper;
     private final PasswordEncoder passwordEncoder;
@@ -40,12 +43,7 @@ public class ProdutorService {
     // ─── CREATE ──────────────────────────────────────────────────────────────
 
     public ProdutorResponseDTO salvar(ProdutorCreateRequestDTO dto) {
-        if (usuarioRepository.existsByEmail(dto.email())) {
-            throw new RegraDeNegocioException("Este email já está cadastrado no sistema.");
-        }
-        if (dto.cpf() != null && usuarioRepository.existsByCpf(dto.cpf())) {
-            throw new RegraDeNegocioException("Este CPF já está cadastrado no sistema.");
-        }
+        validador.exigirInedito(dto.email(), dto.cpf());
 
         Produtor entity = mapper.toEntity(dto);
         entity.setSenha(passwordEncoder.encode(dto.senha()));
@@ -57,6 +55,7 @@ public class ProdutorService {
 
     @Transactional(readOnly = true)
     public ProdutorResponseDTO buscarPorId(Long id) {
+        authorizationService.exigirAdminOuProprio(id);
         return repository.findById(id)
                 .map(mapper::toResponseDTO)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produtor não encontrado com o ID: " + id));
@@ -64,12 +63,14 @@ public class ProdutorService {
 
     @Transactional(readOnly = true)
     public Page<ProdutorResponseDTO> buscarTodos(Pageable pageable) {
+        authorizationService.exigirPerfil(Perfil.ADM);
         return repository.findAll(pageable).map(mapper::toResponseDTO);
     }
 
     // ─── UPDATE ───────────────────────────────────────────────────────────────
 
     public ProdutorResponseDTO atualizar(Long id, ProdutorUpdateRequestDTO dto) {
+        authorizationService.exigirAdminOuProprio(id);
         Produtor produtor = repository.findById(id)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Produtor não encontrado com o ID: " + id));
 
@@ -84,6 +85,7 @@ public class ProdutorService {
     // ─── DELETE ───────────────────────────────────────────────────────────────
 
     public void excluirPorId(Long id) {
+        authorizationService.exigirAdminOuProprio(id);
         if (!repository.existsById(id)) {
             throw new RecursoNaoEncontradoException("Produtor não encontrado com o ID: " + id);
         }

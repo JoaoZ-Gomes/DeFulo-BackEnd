@@ -87,7 +87,7 @@ public class ProdutorController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Deletar produtor", description = "Remove um produtor e todos seus recursos associados")
+    @Operation(summary = "Deletar produtor", description = "Remove um produtor. Recusa (400) se ele ainda tiver fazendas")
     @SecurityRequirement(name = "bearerAuth")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Produtor deletado"),

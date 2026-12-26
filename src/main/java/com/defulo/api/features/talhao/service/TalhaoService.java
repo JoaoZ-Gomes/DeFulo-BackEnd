@@ -13,6 +13,7 @@ import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
 import com.defulo.api.infrastructure.security.AuthorizationService;
+import com.defulo.api.infrastructure.sync.service.RegistroDeExclusoes;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,6 +32,7 @@ public class TalhaoService {
     private final InspecaoRepository inspecaoRepository;
     private final TalhaoMapper mapper;
     private final AuthorizationService authorizationService;
+    private final RegistroDeExclusoes exclusoes;
 
     public TalhaoResponseDTO criar(TalhaoCreateRequestDTO dto) {
         authorizationService.exigirPodeGerenciarTalhao();
@@ -40,7 +42,7 @@ public class TalhaoService {
 
         if (talhaoRepository.existsByNumeroAndFazendaId(dto.numero(), dto.fazendaId())) {
             throw new RegraDeNegocioException(
-                    "Ja existe um talhao com o numero '" + dto.numero() + "' nesta fazenda.");
+                    "Já existe um talhão com o número '" + dto.numero() + "' nesta fazenda.");
         }
 
         Talhao talhao = new Talhao();
@@ -88,7 +90,7 @@ public class TalhaoService {
         if (dto.numero() != null && !dto.numero().equals(talhao.getNumero())) {
             if (talhaoRepository.existsByNumeroAndFazendaId(dto.numero(), talhao.getFazenda().getId())) {
                 throw new RegraDeNegocioException(
-                        "Ja existe um talhao com o numero '" + dto.numero() + "' nesta fazenda.");
+                        "Já existe um talhão com o número '" + dto.numero() + "' nesta fazenda.");
             }
             talhao.setNumero(dto.numero());
         }
@@ -123,16 +125,17 @@ public class TalhaoService {
                             + " inspeção(ões) registrados.");
         }
 
+        exclusoes.registrar(talhao);
         talhaoRepository.delete(talhao);
     }
 
     private Fazenda buscarFazenda(Long id) {
         return fazendaRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Fazenda nao encontrada com o ID: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fazenda não encontrada com o ID: " + id));
     }
 
     private Talhao buscarEntidade(Long id) {
         return talhaoRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Talhao nao encontrado com o ID: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Talhão não encontrado com o ID: " + id));
     }
 }

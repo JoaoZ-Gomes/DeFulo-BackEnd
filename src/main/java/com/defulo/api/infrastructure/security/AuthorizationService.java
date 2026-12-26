@@ -61,6 +61,13 @@ public class AuthorizationService {
     }
 
     public void exigirAcessoAEvento(EventoManejo evento) {
+        if (evento.getTalhao() == null) {
+            // Evento antigo, sem talhão: não dá para saber de quem é.
+            if (isAcessoAmplo(getUsuarioAutenticado())) {
+                return;
+            }
+            throw new AccessDeniedException("Você não tem permissão para acessar este evento.");
+        }
         exigirAcessoATalhao(evento.getTalhao());
     }
 
@@ -80,10 +87,18 @@ public class AuthorizationService {
         throw new AccessDeniedException("Você não tem permissão para gerenciar talhões.");
     }
 
+    /** Cada pessoa gerencia o próprio cadastro; o administrador gerencia todos. */
+    public void exigirAdminOuProprio(Long usuarioId) {
+        Usuario usuario = getUsuarioAutenticado();
+        if (usuario.getPerfil() != Perfil.ADM && !usuario.getId().equals(usuarioId)) {
+            throw new AccessDeniedException("Você não tem permissão para acessar este usuário.");
+        }
+    }
+
     public void exigirPerfil(Perfil perfil) {
         Usuario usuario = getUsuarioAutenticado();
         if (usuario.getPerfil() != perfil) {
-            throw new org.springframework.security.access.AccessDeniedException("Você não possui o perfil de acesso necessário: " + perfil.getDescricao());
+            throw new AccessDeniedException("Você não possui o perfil de acesso necessário: " + perfil.getDescricao());
         }
     }
 }

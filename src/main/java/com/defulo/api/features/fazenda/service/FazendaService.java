@@ -14,6 +14,7 @@ import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
 import com.defulo.api.infrastructure.security.AuthorizationService;
+import com.defulo.api.infrastructure.sync.service.RegistroDeExclusoes;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -31,6 +32,7 @@ public class FazendaService {
     private final TalhaoRepository talhaoRepository;
     private final FazendaMapper mapper;
     private final AuthorizationService authorizationService;
+    private final RegistroDeExclusoes exclusoes;
 
     public FazendaResponseDTO criar(FazendaCreateRequestDTO dto) {
         authorizationService.exigirPodeGerenciarFazenda();
@@ -38,11 +40,11 @@ public class FazendaService {
 
         Produtor produtor = produtorRepository.findById(dto.produtorId())
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
-                        "Produtor nao encontrado com o ID: " + dto.produtorId()));
+                        "Produtor não encontrado com o ID: " + dto.produtorId()));
 
         if (fazendaRepository.existsByNomeAndProdutorId(dto.nome(), dto.produtorId())) {
             throw new RegraDeNegocioException(
-                    "Este produtor ja possui uma fazenda com o nome: '" + dto.nome() + "'.");
+                    "Este produtor já possui uma fazenda com o nome: '" + dto.nome() + "'.");
         }
 
         Fazenda fazenda = new Fazenda();
@@ -72,7 +74,7 @@ public class FazendaService {
         authorizationService.exigirAcessoAoProdutor(produtorId);
 
         if (!produtorRepository.existsById(produtorId)) {
-            throw new RecursoNaoEncontradoException("Produtor nao encontrado com o ID: " + produtorId);
+            throw new RecursoNaoEncontradoException("Produtor não encontrado com o ID: " + produtorId);
         }
         return fazendaRepository.findByProdutorId(produtorId).stream()
                 .map(mapper::toResponseDTO)
@@ -97,7 +99,7 @@ public class FazendaService {
                     .existsByNomeAndProdutorId(dto.nome(), fazenda.getProdutor().getId());
             if (nomeConflito && !dto.nome().equals(fazenda.getNome())) {
                 throw new RegraDeNegocioException(
-                        "Este produtor ja possui outra fazenda com o nome: '" + dto.nome() + "'.");
+                        "Este produtor já possui outra fazenda com o nome: '" + dto.nome() + "'.");
             }
             fazenda.setNome(dto.nome());
         }
@@ -124,11 +126,12 @@ public class FazendaService {
                             + " talhão(ões) cadastrado(s). Exclua os talhões primeiro.");
         }
 
+        exclusoes.registrar(fazenda);
         fazendaRepository.delete(fazenda);
     }
 
     private Fazenda buscarEntidade(Long id) {
         return fazendaRepository.findById(id)
-                .orElseThrow(() -> new RecursoNaoEncontradoException("Fazenda nao encontrada com o ID: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Fazenda não encontrada com o ID: " + id));
     }
 }

@@ -1,8 +1,10 @@
 package com.defulo.api.infrastructure.security;
 
+import jakarta.servlet.DispatcherType;
 import java.util.Arrays;
 import java.util.List;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -18,13 +20,23 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Configuration
 @EnableWebSecurity
-@RequiredArgsConstructor
 public class SecurityConfig {
 
     private final SecurityFilter securityFilter;
+    private final HandlerExceptionResolver resolver;
+    private final List<String> origensPermitidas;
+
+    public SecurityConfig(SecurityFilter securityFilter,
+                          @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
+                          @Value("${app.cors.origens-permitidas:}") List<String> origensPermitidas) {
+        this.securityFilter = securityFilter;
+        this.resolver = resolver;
+        this.origensPermitidas = origensPermitidas;
+    }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -32,13 +44,22 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // Sem token (401) e sem permissão (403) respondem no mesmo formato dos demais erros.
+                .exceptionHandling(erros -> erros
+                        .authenticationEntryPoint((req, res, ex) -> resolver.resolveException(req, res, null, ex))
+                        .accessDeniedHandler((req, res, ex) -> resolver.resolveException(req, res, null, ex)))
                 .authorizeHttpRequests(req -> {
+                    req.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll();
                     req.requestMatchers(HttpMethod.GET, "/", "/favicon.ico").permitAll();
+                    req.requestMatchers(HttpMethod.GET, "/api/health", "/actuator/health/**").permitAll();
+
+                    // Swagger: só existe no profile dev
+                    req.requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll();
 
                     // Auth: aberto para todos
-                    req.requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll();
+                    req.requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/refresh").permitAll();
 
-                    // Cadastro de usuários: aberto (onboarding via app)
+                    // Cadastro aberto; engenheiro e RTV ficam pendentes até um administrador aprovar
                     req.requestMatchers(HttpMethod.POST, "/api/produtores").permitAll();
                     req.requestMatchers(HttpMethod.POST, "/api/rtvs").permitAll();
                     req.requestMatchers(HttpMethod.POST, "/api/engenheiros").permitAll();
@@ -48,18 +69,6 @@ public class SecurityConfig {
                 })
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
-    }
-
-    @Bean
-    public org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer webSecurityCustomizer() {
-        return (web) -> web.ignoring().requestMatchers(
-                "/v3/api-docs",
-                "/v3/api-docs/**",
-                "/swagger-resources/**",
-                "/swagger-ui/**",
-                "/swagger-ui.html",
-                "/webjars/**"
-        );
     }
 
     @Bean
@@ -76,10 +85,10 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Permite frontend web (Vite) e app Flutter em desenvolvimento
-        configuration.setAllowedOriginPatterns(List.of("*"));
+        // Só vale para navegador; o app instalado não envia Origin
+        configuration.setAllowedOriginPatterns(origensPermitidas);
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "X-Requested-With"));
+        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "X-Requested-With", "X-Device-ID"));
         configuration.setExposedHeaders(List.of("Authorization"));
         configuration.setAllowCredentials(false); // false permite wildcard de origem
         configuration.setMaxAge(3600L);

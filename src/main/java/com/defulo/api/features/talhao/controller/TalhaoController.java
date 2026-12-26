@@ -103,7 +103,7 @@ public class TalhaoController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Deletar talhão", description = "Remove um talhão e todos seus eventos associados")
+    @Operation(summary = "Deletar talhão", description = "Remove um talhão. Recusa (400) se ele ainda tiver eventos ou inspeções")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Talhão deletado"),
             @ApiResponse(responseCode = "404", description = "Talhão não encontrado")

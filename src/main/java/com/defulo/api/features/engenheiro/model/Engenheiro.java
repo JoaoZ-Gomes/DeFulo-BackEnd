@@ -4,18 +4,16 @@ import com.defulo.api.features.usuario.model.Usuario;
 import jakarta.persistence.Column;
 import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
-import lombok.ToString;
+import lombok.Getter;
+import lombok.Setter;
 
 /**
  * Entidade que representa o perfil Engenheiro Agrônomo.
  */
 @Entity
 @DiscriminatorValue("ENGENHEIRO")
-@Data
-@EqualsAndHashCode(callSuper = true)
-@ToString(callSuper = true)
+@Getter
+@Setter
 public class Engenheiro extends Usuario {
 
     @Column(length = 150)

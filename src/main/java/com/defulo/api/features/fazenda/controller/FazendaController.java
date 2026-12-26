@@ -98,7 +98,7 @@ public class FazendaController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Deletar fazenda", description = "Remove uma fazenda e todos seus talhões")
+    @Operation(summary = "Deletar fazenda", description = "Remove uma fazenda. Recusa (400) se ela ainda tiver talhões")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Fazenda deletada"),
             @ApiResponse(responseCode = "404", description = "Fazenda não encontrada")

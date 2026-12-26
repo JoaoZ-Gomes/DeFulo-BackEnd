@@ -7,7 +7,7 @@ import jakarta.validation.constraints.*;
  * DTO de entrada para criação de um Evento de Manejo.
  * talhaoId é obrigatório para vincular o evento a um talhão existente.
  */
-public record EventoCreateRequestDto(
+public record EventoCreateRequestDTO(
 
         @NotBlank(message = "O nome é obrigatório.")
         @Size(min = 3, max = 100, message = "O nome deve ter entre 3 e 100 caracteres.")

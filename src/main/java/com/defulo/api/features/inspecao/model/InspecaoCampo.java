@@ -6,8 +6,9 @@ import com.defulo.api.features.usuario.model.Usuario;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 /**
  * Entidade: Inspeção de Campo Fitossanitária.
@@ -36,7 +37,8 @@ import lombok.NoArgsConstructor;
         @Index(name = "idx_inspecao_nivel", columnList = "nivel_infestacao"),
     }
 )
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 public class InspecaoCampo {

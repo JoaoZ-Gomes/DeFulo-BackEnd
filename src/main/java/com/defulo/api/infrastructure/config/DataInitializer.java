@@ -10,6 +10,7 @@ import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +18,7 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Usuários e dados de teste. Só existe no profile "dev"; nunca roda em produção. */
+@Slf4j
 @Configuration
 @Profile("dev")
 public class DataInitializer {
@@ -36,7 +38,7 @@ public class DataInitializer {
                 admin.setSenha(passwordEncoder.encode("admin123"));
                 admin.setPerfil(Perfil.ADM);
                 repository.save(admin);
-                System.out.println("Usuário ADM criado: admin@defulo.com / admin123");
+                log.info("Administrador de teste criado: admin@defulo.com");
             }
 
             // Criar Produtor e Fazenda de teste
@@ -66,7 +68,7 @@ public class DataInitializer {
                 talhao.setFazenda(fazenda);
                 talhaoRepository.save(talhao);
 
-                System.out.println("Dados de teste criados: produtor@defulo.com / demo");
+                log.info("Dados de teste criados: produtor@defulo.com");
             }
         };
     }

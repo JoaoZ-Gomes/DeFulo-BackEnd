@@ -3,7 +3,7 @@ package com.defulo.api.features.engenheiro.controller;
 import com.defulo.api.features.engenheiro.dto.request.EngenheiroCreateRequestDTO;
 import com.defulo.api.features.engenheiro.dto.request.EngenheiroUpdateRequestDTO;
 import com.defulo.api.features.engenheiro.dto.response.EngenheiroResponseDTO;
-import com.defulo.api.features.engenheiro.service.IEngenheiroService;
+import com.defulo.api.features.engenheiro.service.EngenheiroService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -28,7 +28,7 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Engenheiros", description = "Gestão de Engenheiros Agrônomos")
 public class EngenheiroController {
 
-    private final IEngenheiroService service;
+    private final EngenheiroService service;
 
     @PostMapping
     @Operation(

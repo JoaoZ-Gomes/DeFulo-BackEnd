@@ -5,10 +5,9 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.EqualsAndHashCode;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.ToString;
+import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,11 +22,10 @@ import org.springframework.security.core.userdetails.UserDetails;
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "tipo_usuario", discriminatorType = DiscriminatorType.STRING)
 @DiscriminatorValue("USUARIO")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(callSuper = false)
-@ToString
 public class Usuario implements UserDetails {
 
     @Id
@@ -53,6 +51,11 @@ public class Usuario implements UserDetails {
     @Column(nullable = false, length = 20)
     private Perfil perfil;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status_cadastro", nullable = false, length = 20)
+    private StatusCadastro statusCadastro = StatusCadastro.APROVADO;
+
+    /** Talhão a que o RTV tem acesso. */
     private Long talhaoId;
 
     @Column(name = "data_criacao", nullable = false, updatable = false)
@@ -100,7 +103,7 @@ public class Usuario implements UserDetails {
 
     @Override
     public boolean isEnabled() {
-        return true;
+        return statusCadastro == StatusCadastro.APROVADO;
     }
 
     // =====================================================

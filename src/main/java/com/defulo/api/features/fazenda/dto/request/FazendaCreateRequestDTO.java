@@ -21,7 +21,6 @@ public record FazendaCreateRequestDTO(
         @Positive(message = "A área total deve ser um valor positivo.")
         BigDecimal areaTotal,
 
-        @NotBlank(message = "A cultura é obrigatória.")
         @Size(max = 50, message = "A cultura deve ter no máximo 50 caracteres.")
         String cultura,
 
