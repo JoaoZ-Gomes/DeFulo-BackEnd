@@ -288,8 +288,8 @@ public class SyncService {
         inspecao.setRecomendacaoManejo(getString(payload, "recomendacaoManejo"));
         inspecao.setLatitude(getString(payload, "latitude"));
         inspecao.setLongitude(getString(payload, "longitude"));
-        if (fazenda.getProdutor() != null && fazenda.getProdutor().getUsuario() != null) {
-            inspecao.setEngenheiro(fazenda.getProdutor().getUsuario());
+        if (fazenda.getProdutor() != null) {
+            inspecao.setEngenheiro(fazenda.getProdutor());
         }
 
         return inspecaoRepository.save(inspecao).getId();
