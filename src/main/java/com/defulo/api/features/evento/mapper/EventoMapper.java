@@ -3,7 +3,9 @@ package com.defulo.api.features.evento.mapper;
 import com.defulo.api.features.evento.dto.request.EventoCreateRequestDTO;
 import com.defulo.api.features.evento.dto.request.EventoUpdateRequestDTO;
 import com.defulo.api.features.evento.dto.response.EventoResponseDTO;
+import com.defulo.api.features.evento.model.Aplicacao;
 import com.defulo.api.features.evento.model.EventoManejo;
+import com.defulo.api.features.evento.model.TipoEvento;
 import com.defulo.api.features.rtv.model.Rtv;
 import com.defulo.api.features.talhao.model.Talhao;
 import org.springframework.stereotype.Component;
@@ -22,6 +24,7 @@ public class EventoMapper {
         evento.setQuantidadeInformada(dto.quantidadeInformada());
         evento.setResponsavel(dto.responsavel());
         evento.setStatus(dto.status());
+        definirAplicacao(evento, dto.aplicacao());
         return evento;
     }
 
@@ -39,6 +42,7 @@ public class EventoMapper {
                 entity.getQuantidadeInformada(),
                 entity.getResponsavel(),
                 entity.getStatus(),
+                entity.getAplicacao(),
                 talhao != null ? talhao.getId() : null,
                 talhao != null ? talhao.getNumero() : null,
                 rtv != null ? rtv.getId() : null,
@@ -72,5 +76,11 @@ public class EventoMapper {
         if (dto.tipo() != null) {
             entity.setTipo(dto.tipo());
         }
+        definirAplicacao(entity, dto.aplicacao() != null ? dto.aplicacao() : entity.getAplicacao());
+    }
+
+    /** Se o tipo mudar para outro, os produtos informados antes deixam de valer. */
+    private static void definirAplicacao(EventoManejo evento, Aplicacao aplicacao) {
+        evento.setAplicacao(evento.getTipo() == TipoEvento.APLICACAO ? aplicacao : null);
     }
 }
