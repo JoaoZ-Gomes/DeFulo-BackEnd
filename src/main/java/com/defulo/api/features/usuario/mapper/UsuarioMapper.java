@@ -25,6 +25,7 @@ public class UsuarioMapper {
                 entity.getEmail(),
                 entity.getCpf(),
                 entity.getTelefone(),
+                entity.getCrea(),
                 entity.getPerfil(),
                 entity.getStatusCadastro(),
                 entity.getTalhaoId(),

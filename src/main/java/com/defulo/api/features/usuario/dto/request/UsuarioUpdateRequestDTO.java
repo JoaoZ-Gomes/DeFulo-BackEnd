@@ -14,5 +14,8 @@ public record UsuarioUpdateRequestDTO(
         @Size(max = 20, message = "O telefone pode ter no máximo 20 caracteres.")
         String telefone,
 
+        @Size(max = 30, message = "O CREA deve ter no máximo 30 caracteres.")
+        String crea,
+
         Long talhaoId
 ) { }

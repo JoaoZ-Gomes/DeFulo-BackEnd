@@ -56,6 +56,10 @@ public class Usuario implements UserDetails {
     @Column(name = "status_cadastro", nullable = false, length = 20)
     private StatusCadastro statusCadastro = StatusCadastro.APROVADO;
 
+    /** Registro no CREA; só engenheiros têm. */
+    @Column(length = 30)
+    private String crea;
+
     /** Talhão a que o RTV tem acesso. */
     private Long talhaoId;
 

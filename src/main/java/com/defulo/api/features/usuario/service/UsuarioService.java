@@ -1,5 +1,6 @@
 package com.defulo.api.features.usuario.service;
 
+import com.defulo.api.features.inspecao.repository.InspecaoRepository;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
 import com.defulo.api.features.usuario.dto.request.UsuarioCreateRequestDTO;
 import com.defulo.api.features.usuario.dto.request.UsuarioUpdateRequestDTO;
@@ -12,6 +13,7 @@ import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
 import com.defulo.api.infrastructure.security.AuthorizationService;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +28,7 @@ public class UsuarioService {
 
     private final UsuarioRepository repository;
     private final TalhaoRepository talhaoRepository;
+    private final InspecaoRepository inspecaoRepository;
     private final UsuarioMapper mapper;
     private final PasswordEncoder passwordEncoder;
     private final ValidadorCadastroUsuario validador;
@@ -72,12 +75,23 @@ public class UsuarioService {
         if (dto.telefone() != null) {
             usuario.setTelefone(dto.telefone());
         }
+        if (dto.crea() != null) {
+            if (usuario.getPerfil() != Perfil.ENGENHEIRO) {
+                throw new RegraDeNegocioException("Só engenheiros têm CREA.");
+            }
+            usuario.setCrea(dto.crea().isBlank() ? null : dto.crea().trim());
+        }
         if (dto.talhaoId() != null && !dto.talhaoId().equals(usuario.getTalhaoId())) {
             // O talhão define o que o RTV pode acessar, então só o administrador escolhe.
             authorizationService.exigirPerfil(Perfil.ADM);
             vincularTalhao(usuario, dto.talhaoId());
         }
-        return mapper.toResponseDTO(repository.save(usuario));
+        repository.saveAndFlush(usuario);
+        if (dto.nome() != null || dto.crea() != null) {
+            // Os laudos levam o nome e o CREA; assim os aparelhos os recebem de novo.
+            inspecaoRepository.marcarAtualizadas(id, LocalDateTime.now());
+        }
+        return mapper.toResponseDTO(usuario);
     }
 
     public UsuarioResponseDTO aprovar(Long id) {

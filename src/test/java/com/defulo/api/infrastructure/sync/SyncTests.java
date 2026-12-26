@@ -3,6 +3,7 @@ package com.defulo.api.infrastructure.sync;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpMethod.DELETE;
 import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -204,6 +205,39 @@ class SyncTests extends ApiTestBase {
                 "descricao", "Linha norte", "tipo", "PLANTIO")).andExpect(status().isCreated());
 
         assertThat(eventoNoPull(dono).get("status").isNull()).isTrue();
+    }
+
+    @Test
+    void laudoLevaFotoLocalizacaoEResponsavelParaOutroAparelho() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+        var engenheiro = engenheiro();
+        var foto = java.util.Base64.getEncoder().encodeToString(
+                new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3, 4});
+        push(engenheiro, item("INSPECAO_FITOSSANITARIA", "CREATE", uuid(), Map.of(
+                "talhaoId", talhao.getId(), "fazendaId", talhao.getFazenda().getId(),
+                "latitude", "-11.3", "longitude", "-41.85", "fotoBase64", foto)));
+
+        var laudo = laudoNoPull(dono, "1970-01-01T00:00:00Z");
+        assertThat(laudo.get("latitude").asString()).isEqualTo("-11.3");
+        assertThat(laudo.get("responsavelNome").asString()).isEqualTo("Pessoa de Teste");
+        assertThat(laudo.get("responsavelCrea").isNull()).isTrue();
+        get(laudo.get("fotoUrl").asString(), dono).andExpect(status().isOk());
+
+        // Informar o CREA depois faz o laudo voltar no próximo pull.
+        Thread.sleep(20);
+        String depois = java.time.Instant.now().toString();
+        chamar(PUT, "/api/usuarios/" + engenheiro.getId(), engenheiro, Map.of("crea", " BA-12345 "))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.crea").value("BA-12345"));
+        assertThat(laudoNoPull(dono, depois).get("responsavelCrea").asString()).isEqualTo("BA-12345");
+        chamar(PUT, "/api/usuarios/" + dono.getId(), dono, Map.of("crea", "BA-1")).andExpect(status().isBadRequest());
+    }
+
+    private tools.jackson.databind.JsonNode laudoNoPull(com.defulo.api.features.usuario.model.Usuario quem,
+            String desde) throws Exception {
+        return corpo(get("/api/sync/pull?since=" + desde, quem)).get("items").valueStream()
+                .filter(i -> i.get("entityType").asString().equals("INSPECAO_FITOSSANITARIA"))
+                .findFirst().orElseThrow().get("data");
     }
 
     @Test

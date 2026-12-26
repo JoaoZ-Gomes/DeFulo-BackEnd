@@ -13,6 +13,7 @@ public record UsuarioResponseDTO(
         String email,
         String cpf,
         String telefone,
+        String crea,
         Perfil perfil,
         StatusCadastro statusCadastro,
         Long talhaoId,
