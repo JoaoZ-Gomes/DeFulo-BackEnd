@@ -19,6 +19,9 @@ public class EventoMapper {
         evento.setTipo(dto.tipo());
         evento.setQuantidadeValor(dto.quantidadeValor());
         evento.setQuantidadeUnidade(dto.quantidadeUnidade());
+        evento.setQuantidadeInformada(dto.quantidadeInformada());
+        evento.setResponsavel(dto.responsavel());
+        evento.setStatus(dto.status());
         return evento;
     }
 
@@ -33,6 +36,9 @@ public class EventoMapper {
                 entity.getTipo(),
                 entity.getQuantidadeValor(),
                 entity.getQuantidadeUnidade(),
+                entity.getQuantidadeInformada(),
+                entity.getResponsavel(),
+                entity.getStatus(),
                 talhao != null ? talhao.getId() : null,
                 talhao != null ? talhao.getNumero() : null,
                 rtv != null ? rtv.getId() : null,
@@ -53,6 +59,15 @@ public class EventoMapper {
         }
         if (dto.quantidadeUnidade() != null) {
             entity.setQuantidadeUnidade(dto.quantidadeUnidade());
+        }
+        if (dto.quantidadeInformada() != null) {
+            entity.setQuantidadeInformada(dto.quantidadeInformada());
+        }
+        if (dto.responsavel() != null) {
+            entity.setResponsavel(dto.responsavel());
+        }
+        if (dto.status() != null) {
+            entity.setStatus(dto.status());
         }
     }
 }

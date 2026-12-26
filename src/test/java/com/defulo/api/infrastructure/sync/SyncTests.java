@@ -154,6 +154,41 @@ class SyncTests extends ApiTestBase {
     }
 
     @Test
+    void eventoLevaResponsavelQuantidadeEStatusParaOutroAparelho() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+        long id = push(dono, item("EVENTO", "CREATE", uuid(), Map.of("talhaoId", talhao.getId(),
+                "nome", "PLANTIO", "tipo", "PLANTIO", "responsavel", "Ana", "quantidadeInformada", "2 sacos/ha",
+                "status", "PENDENTE"))).get(0).get("remoteId").asLong();
+
+        assertThat(eventoNoPull(dono).get("status").asString()).isEqualTo("PENDENTE");
+        push(dono, item("EVENTO", "UPDATE", uuid(), Map.of("id", id, "status", "EXECUTADO")));
+
+        var dados = eventoNoPull(dono);
+        assertThat(dados.get("status").asString()).isEqualTo("EXECUTADO");
+        assertThat(dados.get("responsavel").asString()).isEqualTo("Ana");
+        assertThat(dados.get("quantidadeInformada").asString()).isEqualTo("2 sacos/ha");
+        get("/api/eventos/" + id, dono).andExpect(jsonPath("$.status").value("EXECUTADO"));
+    }
+
+    @Test
+    void eventoSemOsCamposNovosContinuaAceito() throws Exception {
+        var dono = produtor();
+        var talhao = talhao(fazenda(dono));
+
+        chamar(POST, "/api/eventos", dono, Map.of("talhaoId", talhao.getId(), "nome", "Plantio",
+                "descricao", "Linha norte", "tipo", "PLANTIO")).andExpect(status().isCreated());
+
+        assertThat(eventoNoPull(dono).get("status").isNull()).isTrue();
+    }
+
+    private tools.jackson.databind.JsonNode eventoNoPull(com.defulo.api.features.usuario.model.Usuario quem)
+            throws Exception {
+        return corpo(get("/api/sync/pull?since=1970-01-01T00:00:00Z", quem)).get("items").valueStream()
+                .filter(i -> i.get("entityType").asString().equals("EVENTO")).findFirst().orElseThrow().get("data");
+    }
+
+    @Test
     void talhaoCriadoOfflineUsaOIdLocalDaFazenda() throws Exception {
         var dono = produtor();
         String fazendaLocal = uuid();

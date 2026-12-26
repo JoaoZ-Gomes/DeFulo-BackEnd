@@ -136,6 +136,9 @@ public class SyncPullService {
         data.put("rtvId", e.getRtv() != null ? e.getRtv().getId() : null);
         data.put("quantidadeValor", e.getQuantidadeValor());
         data.put("quantidadeUnidade", e.getQuantidadeUnidade());
+        data.put("quantidadeInformada", e.getQuantidadeInformada());
+        data.put("responsavel", e.getResponsavel());
+        data.put("status", e.getStatus() != null ? e.getStatus().name() : null);
         return item(TipoEntidade.EVENTO, e.getId(), data, e.getDataAtualizacao());
     }
 

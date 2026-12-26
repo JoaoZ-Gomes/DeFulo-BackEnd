@@ -1,5 +1,6 @@
 package com.defulo.api.features.evento.dto.request;
 
+import com.defulo.api.features.evento.model.StatusEvento;
 import com.defulo.api.features.evento.model.TipoEvento;
 import jakarta.validation.constraints.*;
 
@@ -25,6 +26,14 @@ public record EventoCreateRequestDTO(
 
         @Size(max = 20, message = "A unidade deve ter no máximo 20 caracteres.")
         String quantidadeUnidade,
+
+        @Size(max = 100, message = "A quantidade informada deve ter no máximo 100 caracteres.")
+        String quantidadeInformada,
+
+        @Size(max = 100, message = "O responsável deve ter no máximo 100 caracteres.")
+        String responsavel,
+
+        StatusEvento status,
 
         @NotNull(message = "O ID do talhão é obrigatório.")
         Long talhaoId
