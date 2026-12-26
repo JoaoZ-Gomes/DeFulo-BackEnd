@@ -2,6 +2,7 @@ package com.defulo.api;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.http.HttpMethod.POST;
+import static org.springframework.http.HttpMethod.PUT;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.ResultActions;
 
 class SessaoTests extends ApiTestBase {
 
@@ -75,6 +77,56 @@ class SessaoTests extends ApiTestBase {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
     }
 
+    @Test
+    void trocarASenhaDesconectaOsOutrosAparelhos() throws Exception {
+        Usuario pessoa = comSenha();
+        String este = entrar(pessoa);
+        String outro = entrar(pessoa);
+        String tokenAntigo = tokenDeAcessoEmitidoAntes(pessoa);
+
+        trocar(pessoa, "segredo-123", "senha-nova", este).andExpect(status().isNoContent());
+
+        renovar(outro).andExpect(status().isUnauthorized());
+        chamar(POST, "/api/auth/refresh", null, Map.of("token", tokenAntigo)).andExpect(status().isUnauthorized());
+        String novo = corpo(renovar(este).andExpect(status().isOk())).get("token").asString();
+        chamar(POST, "/api/auth/refresh", null, Map.of("token", novo)).andExpect(status().isOk());
+        login(pessoa, "segredo-123").andExpect(status().isUnauthorized());
+        login(pessoa, "senha-nova").andExpect(status().isOk());
+    }
+
+    @Test
+    void trocarASenhaExigeAAtualELimitaTentativas() throws Exception {
+        Usuario pessoa = comSenha();
+        String codigo = entrar(pessoa);
+
+        chamar(PUT, "/api/auth/senha", null, Map.of("senhaAtual", "segredo-123", "novaSenha", "senha-nova"))
+                .andExpect(status().isUnauthorized());
+        trocar(pessoa, "segredo-123", "curta", codigo).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.novaSenha").isNotEmpty());
+        for (int i = 0; i < 5; i++) {
+            trocar(pessoa, "errada", "senha-nova", codigo).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.mensagem").value("A senha atual está incorreta."));
+        }
+        trocar(pessoa, "segredo-123", "senha-nova", codigo).andExpect(status().isTooManyRequests());
+        renovar(codigo).andExpect(status().isOk());
+    }
+
+    private ResultActions trocar(Usuario pessoa, String atual, String nova, String codigo) throws Exception {
+        return chamar(PUT, "/api/auth/senha", pessoa,
+                Map.of("senhaAtual", atual, "novaSenha", nova, "refreshToken", codigo));
+    }
+
+    private ResultActions login(Usuario pessoa, String senha) throws Exception {
+        return chamar(POST, "/api/auth/login", null, Map.of("email", pessoa.getEmail(), "senha", senha));
+    }
+
+    /** A emissão tem precisão de segundos: espera virar o segundo para o token ser mesmo anterior. */
+    private String tokenDeAcessoEmitidoAntes(Usuario pessoa) throws InterruptedException {
+        String token = tokens.gerarToken(pessoa);
+        Thread.sleep(1100);
+        return token;
+    }
+
     private Usuario comSenha() {
         Usuario pessoa = produtor();
         pessoa.setSenha(encoder.encode("segredo-123"));
@@ -87,7 +139,7 @@ class SessaoTests extends ApiTestBase {
                 .get("refreshToken").asString();
     }
 
-    private org.springframework.test.web.servlet.ResultActions renovar(String codigo) throws Exception {
+    private ResultActions renovar(String codigo) throws Exception {
         return chamar(POST, "/api/auth/refresh", null, Map.of("refreshToken", codigo));
     }
 }

@@ -64,6 +64,11 @@ public class SessoesDoApp {
         repository.deleteByTokenHash(hash(codigo));
     }
 
+    /** Encerra as sessões da pessoa, menos a do código informado, se houver. */
+    public void encerrarOutras(Long usuarioId, String codigoAtual) {
+        repository.deleteByUsuarioIdAndTokenHashNot(usuarioId, codigoAtual == null ? "" : hash(codigoAtual));
+    }
+
     private static String hash(String codigo) {
         try {
             byte[] resumo = MessageDigest.getInstance("SHA-256").digest(codigo.getBytes(StandardCharsets.UTF_8));

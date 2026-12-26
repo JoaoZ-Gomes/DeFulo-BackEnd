@@ -5,18 +5,22 @@ import com.defulo.api.features.auth.dto.LoginResponse;
 import com.defulo.api.features.auth.dto.LogoutRequest;
 import com.defulo.api.features.auth.dto.TokenRefreshRequest;
 import com.defulo.api.features.auth.dto.TokenRefreshResponse;
+import com.defulo.api.features.auth.dto.TrocaDeSenhaRequest;
 import com.defulo.api.features.auth.service.SessaoService;
+import com.defulo.api.features.auth.service.TrocaDeSenhaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -28,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class AutenticacaoController {
 
     private final SessaoService sessaoService;
+    private final TrocaDeSenhaService trocaDeSenhaService;
 
     @PostMapping("/login")
     @Operation(
@@ -60,6 +65,20 @@ public class AutenticacaoController {
     @ApiResponse(responseCode = "204", description = "Sessão encerrada")
     public ResponseEntity<Void> sair(@RequestBody @Valid LogoutRequest dto) {
         sessaoService.sair(dto.refreshToken());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PutMapping("/senha")
+    @Operation(summary = "Trocar a própria senha", description = "Exige a senha atual e desconecta os outros aparelhos.")
+    @SecurityRequirement(name = "bearerAuth")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204", description = "Senha trocada. Renove o token de acesso em /api/auth/refresh"),
+            @ApiResponse(responseCode = "400", description = "Senha atual incorreta ou senha nova inválida"),
+            @ApiResponse(responseCode = "401", description = "Não autenticado"),
+            @ApiResponse(responseCode = "429", description = "Muitas tentativas")
+    })
+    public ResponseEntity<Void> trocarSenha(@RequestBody @Valid TrocaDeSenhaRequest dto, HttpServletRequest request) {
+        trocaDeSenhaService.trocar(dto, request.getRemoteAddr());
         return ResponseEntity.noContent().build();
     }
 }

@@ -13,5 +13,7 @@ public interface SessaoRepository extends JpaRepository<Sessao, Long> {
 
     void deleteByTokenHash(String tokenHash);
 
+    void deleteByUsuarioIdAndTokenHashNot(Long usuarioId, String tokenHash);
+
     void deleteByUsuarioIdAndExpiraEmBefore(Long usuarioId, LocalDateTime data);
 }

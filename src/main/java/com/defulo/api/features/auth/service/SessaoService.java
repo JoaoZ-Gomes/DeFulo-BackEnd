@@ -5,8 +5,7 @@ import com.defulo.api.features.auth.dto.LoginResponse;
 import com.defulo.api.features.auth.dto.TokenRefreshRequest;
 import com.defulo.api.features.auth.dto.TokenRefreshResponse;
 import com.defulo.api.features.usuario.model.Usuario;
-import com.defulo.api.features.usuario.repository.UsuarioRepository;
-import com.defulo.api.infrastructure.exception.InvalidTokenException;
+import com.defulo.api.infrastructure.security.DonoDoToken;
 import com.defulo.api.infrastructure.security.TokenService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -21,7 +20,7 @@ public class SessaoService {
 
     private final AuthenticationManager manager;
     private final TokenService tokenService;
-    private final UsuarioRepository usuarioRepository;
+    private final DonoDoToken donoDoToken;
     private final LimitadorDeLogin limitador;
     private final SessoesDoApp sessoes;
 
@@ -43,17 +42,11 @@ public class SessaoService {
     public TokenRefreshResponse renovar(TokenRefreshRequest dto) {
         Usuario usuario = dto.refreshToken() != null
                 ? sessoes.usar(dto.refreshToken())
-                : donoDoToken(dto.token());
+                : donoDoToken.buscar(dto.token());
         return new TokenRefreshResponse(tokenService.gerarToken(usuario));
     }
 
     public void sair(String refreshToken) {
         sessoes.encerrar(refreshToken);
-    }
-
-    private Usuario donoDoToken(String token) {
-        return usuarioRepository.findByEmail(tokenService.getSubject(token))
-                .filter(Usuario::isEnabled)
-                .orElseThrow(() -> new InvalidTokenException("Token JWT inválido ou expirado!"));
     }
 }
