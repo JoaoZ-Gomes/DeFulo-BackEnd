@@ -1,8 +1,7 @@
 package com.defulo.api.features.usuario.dto.response;
 
-import java.time.LocalDateTime;
-
 import com.defulo.api.features.usuario.model.Perfil;
+import java.time.LocalDateTime;
 
 /**
  * DTO de resposta do usuário. Não expõe a senha por segurança.

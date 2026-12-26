@@ -1,13 +1,11 @@
 package com.defulo.api.features.usuario.service;
 
-import java.util.Optional;
-
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 import com.defulo.api.features.usuario.dto.request.UsuarioCreateRequestDTO;
 import com.defulo.api.features.usuario.dto.request.UsuarioUpdateRequestDTO;
 import com.defulo.api.features.usuario.dto.response.UsuarioResponseDTO;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 /**
  * Interface de serviço para Usuario.

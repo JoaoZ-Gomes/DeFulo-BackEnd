@@ -1,10 +1,5 @@
 package com.defulo.api.features.usuario.service;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import com.defulo.api.features.usuario.dto.request.UsuarioCreateRequestDTO;
 import com.defulo.api.features.usuario.dto.request.UsuarioUpdateRequestDTO;
 import com.defulo.api.features.usuario.dto.response.UsuarioResponseDTO;
@@ -13,9 +8,12 @@ import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Implementação do serviço de Usuário.

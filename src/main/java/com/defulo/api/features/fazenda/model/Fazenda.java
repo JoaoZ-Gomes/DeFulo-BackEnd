@@ -1,11 +1,9 @@
 package com.defulo.api.features.fazenda.model;
 
+import com.defulo.api.features.produtor.model.Produtor;
+import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-
-import com.defulo.api.features.produtor.model.Produtor;
-
-import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

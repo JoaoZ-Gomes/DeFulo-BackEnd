@@ -1,26 +1,22 @@
 package com.defulo.api.features.produtor.controller;
 
+import com.defulo.api.features.produtor.dto.request.ProdutorCreateRequestDTO;
+import com.defulo.api.features.produtor.dto.request.ProdutorUpdateRequestDTO;
+import com.defulo.api.features.produtor.dto.response.ProdutorResponseDTO;
+import com.defulo.api.features.produtor.service.ProdutorService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import com.defulo.api.features.produtor.dto.request.ProdutorCreateRequestDTO;
-import com.defulo.api.features.produtor.dto.request.ProdutorUpdateRequestDTO;
-import com.defulo.api.features.produtor.dto.response.ProdutorResponseDTO;
-import com.defulo.api.features.produtor.service.ProdutorService;
-
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 /**
  * Controller REST para Produtor.

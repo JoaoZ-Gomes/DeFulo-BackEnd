@@ -3,11 +3,10 @@ package com.defulo.api.features.evento.model;
 import com.defulo.api.features.rtv.model.Rtv;
 import com.defulo.api.features.talhao.model.Talhao;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "eventos_manejo")

@@ -15,19 +15,19 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SyncStatusDTO {
-    
+
     @JsonProperty("deviceId")
     private String deviceId;
-    
+
     @JsonProperty("lastSyncId")
     private String lastSyncId;
-    
+
     @JsonProperty("lastSyncStatus")
     private String lastSyncStatus;  // 'RUNNING' | 'DONE' | 'PARTIAL' | 'FAILED'
-    
+
     @JsonProperty("lastSyncTimestamp")
     private String lastSyncTimestamp;
-    
+
     @JsonProperty("pendingItemsCount")
     private Integer pendingItemsCount;
 }

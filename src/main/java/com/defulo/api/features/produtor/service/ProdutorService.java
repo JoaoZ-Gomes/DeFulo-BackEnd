@@ -1,23 +1,21 @@
 package com.defulo.api.features.produtor.service;
 
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
+import com.defulo.api.features.fazenda.repository.FazendaRepository;
 import com.defulo.api.features.produtor.dto.request.ProdutorCreateRequestDTO;
 import com.defulo.api.features.produtor.dto.request.ProdutorUpdateRequestDTO;
 import com.defulo.api.features.produtor.dto.response.ProdutorResponseDTO;
 import com.defulo.api.features.produtor.mapper.ProdutorMapper;
 import com.defulo.api.features.produtor.model.Produtor;
 import com.defulo.api.features.produtor.repository.ProdutorRepository;
-import com.defulo.api.features.fazenda.repository.FazendaRepository;
 import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
-
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Serviço de Produtor com regras de negócio.

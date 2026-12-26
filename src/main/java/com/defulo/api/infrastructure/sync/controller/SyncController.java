@@ -8,13 +8,12 @@ import com.defulo.api.infrastructure.sync.dto.*;
 import com.defulo.api.infrastructure.sync.service.SyncService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import java.time.OffsetDateTime;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.time.OffsetDateTime;
 
 /**
  * Controller para endpoints de sincronização offline-first e renovação de token.

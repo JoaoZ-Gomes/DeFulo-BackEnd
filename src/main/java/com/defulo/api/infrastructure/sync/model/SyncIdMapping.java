@@ -1,11 +1,10 @@
 package com.defulo.api.infrastructure.sync.model;
 
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
 
 /**
  * Entidade que registra o mapeamento entre IDs locais (dispositivo offline)

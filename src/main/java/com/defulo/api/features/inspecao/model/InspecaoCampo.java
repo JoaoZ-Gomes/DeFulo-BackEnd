@@ -4,12 +4,10 @@ import com.defulo.api.features.fazenda.model.Fazenda;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.usuario.model.Usuario;
 import jakarta.persistence.*;
+import java.time.LocalDateTime;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.LocalDateTime;
-import java.util.List;
 
 /**
  * Entidade: Inspeção de Campo Fitossanitária.

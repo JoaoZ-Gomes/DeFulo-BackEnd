@@ -6,11 +6,11 @@ import jakarta.validation.constraints.NotBlank;
 
 @Schema(description = "Dados para autenticação (login)")
 public record LoginRequest(
-    @NotBlank @Email 
+    @NotBlank @Email
     @Schema(description = "Email do usuário", example = "admin@defulo.com")
     String email,
-    
-    @NotBlank 
+
+    @NotBlank
     @Schema(description = "Senha do usuário", example = "admin123")
     String senha
 ) {}

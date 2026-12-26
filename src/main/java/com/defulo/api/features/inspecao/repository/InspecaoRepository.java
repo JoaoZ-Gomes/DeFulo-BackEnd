@@ -2,14 +2,13 @@ package com.defulo.api.features.inspecao.repository;
 
 import com.defulo.api.features.inspecao.model.InspecaoCampo;
 import com.defulo.api.features.inspecao.model.NivelInfestacao;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 /**
  * Repository JPA para Inspeções de Campo.
@@ -80,4 +79,3 @@ public interface InspecaoRepository extends JpaRepository<InspecaoCampo, Long> {
     /** Busca inspeções atualizadas após o timestamp informado (pull sync). */
     java.util.List<InspecaoCampo> findByAtualizadoEmAfter(java.time.LocalDateTime since);
 }
-

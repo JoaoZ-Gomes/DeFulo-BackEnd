@@ -16,10 +16,10 @@ import lombok.Setter;
 public class HealthCheckResponse {
     @JsonProperty("status")
     private String status;
-    
+
     @JsonProperty("timestamp")
     private String timestamp;
-    
+
     @JsonProperty("version")
     private String version;
 }

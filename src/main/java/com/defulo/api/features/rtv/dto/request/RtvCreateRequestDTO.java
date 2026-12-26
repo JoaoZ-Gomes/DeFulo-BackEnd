@@ -27,6 +27,6 @@ public record RtvCreateRequestDTO(
         String telefone,
 
         String regiao,
-        
+
         String codigoRtv
 ) { }

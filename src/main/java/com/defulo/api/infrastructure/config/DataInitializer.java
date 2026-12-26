@@ -1,22 +1,20 @@
 package com.defulo.api.infrastructure.config;
 
-import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Profile;
-import org.springframework.security.crypto.password.PasswordEncoder;
-
-import com.defulo.api.features.usuario.model.Perfil;
-import com.defulo.api.features.usuario.model.Usuario;
-import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import com.defulo.api.features.fazenda.model.Fazenda;
 import com.defulo.api.features.fazenda.repository.FazendaRepository;
 import com.defulo.api.features.produtor.model.Produtor;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
+import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.Usuario;
+import com.defulo.api.features.usuario.repository.UsuarioRepository;
 import java.math.BigDecimal;
-
 import java.time.LocalDate;
+import org.springframework.boot.CommandLineRunner;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 /** Usuários e dados de teste. Só existe no profile "dev"; nunca roda em produção. */
 @Configuration
@@ -25,7 +23,7 @@ public class DataInitializer {
 
     @Bean
     CommandLineRunner initDatabase(
-            UsuarioRepository repository, 
+            UsuarioRepository repository,
             FazendaRepository fazendaRepository,
             TalhaoRepository talhaoRepository,
             PasswordEncoder passwordEncoder) {

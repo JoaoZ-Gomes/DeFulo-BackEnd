@@ -1,11 +1,10 @@
 package com.defulo.api.features.rtv.mapper;
 
-import org.springframework.stereotype.Component;
-
 import com.defulo.api.features.rtv.dto.request.RtvCreateRequestDTO;
 import com.defulo.api.features.rtv.dto.response.RtvResponseDTO;
 import com.defulo.api.features.rtv.model.Rtv;
 import com.defulo.api.features.usuario.model.Perfil;
+import org.springframework.stereotype.Component;
 
 @Component
 public class RtvMapper {
@@ -22,7 +21,7 @@ public class RtvMapper {
         rtv.setRegiao(dto.regiao());
         rtv.setCodigoRtv(dto.codigoRtv());
         rtv.setPerfil(Perfil.RTV);
-        
+
         return rtv;
     }
 

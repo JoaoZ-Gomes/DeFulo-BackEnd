@@ -1,11 +1,10 @@
 package com.defulo.api.features.produtor.mapper;
 
-import org.springframework.stereotype.Component;
-
 import com.defulo.api.features.produtor.dto.request.ProdutorCreateRequestDTO;
 import com.defulo.api.features.produtor.dto.response.ProdutorResponseDTO;
 import com.defulo.api.features.produtor.model.Produtor;
 import com.defulo.api.features.usuario.model.Perfil;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ProdutorMapper {
@@ -22,7 +21,7 @@ public class ProdutorMapper {
         entity.setPropriedade(dto.propriedade());
         entity.setAreaTotal(dto.areaTotal());
         entity.setPerfil(Perfil.PRODUTOR);
-        
+
         return entity;
     }
 

@@ -15,10 +15,10 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class SyncPullRequestDTO {
-    
+
     @JsonProperty("since")
     private String since;  // Timestamp ISO 8601 - buscar registros modificados após este
-    
+
     @JsonProperty("entityType")
     private String entityType;  // Opcional: filtrar por tipo de entidade
 }

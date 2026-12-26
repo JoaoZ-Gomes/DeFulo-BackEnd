@@ -1,10 +1,9 @@
 package com.defulo.api.infrastructure.sync.repository;
 
 import com.defulo.api.infrastructure.sync.model.SyncIdMapping;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
-
-import java.util.Optional;
 
 @Repository
 public interface SyncIdMappingRepository extends JpaRepository<SyncIdMapping, Long> {

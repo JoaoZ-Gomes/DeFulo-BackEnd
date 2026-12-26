@@ -1,8 +1,5 @@
 package com.defulo.api.infrastructure.sync.service;
 
-import com.defulo.api.features.usuario.model.Perfil;
-import com.defulo.api.features.usuario.model.Usuario;
-import com.defulo.api.infrastructure.security.AuthorizationService;
 import com.defulo.api.features.evento.model.EventoManejo;
 import com.defulo.api.features.evento.model.TipoEvento;
 import com.defulo.api.features.evento.repository.EventoRepository;
@@ -16,21 +13,23 @@ import com.defulo.api.features.produtor.model.Produtor;
 import com.defulo.api.features.produtor.repository.ProdutorRepository;
 import com.defulo.api.features.talhao.model.Talhao;
 import com.defulo.api.features.talhao.repository.TalhaoRepository;
+import com.defulo.api.features.usuario.model.Perfil;
+import com.defulo.api.features.usuario.model.Usuario;
 import com.defulo.api.infrastructure.exception.RecursoNaoEncontradoException;
 import com.defulo.api.infrastructure.exception.RegraDeNegocioException;
+import com.defulo.api.infrastructure.security.AuthorizationService;
 import com.defulo.api.infrastructure.sync.dto.*;
 import com.defulo.api.infrastructure.sync.model.SyncIdMapping;
 import com.defulo.api.infrastructure.sync.repository.SyncIdMappingRepository;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Serviço de sincronização offline-first.

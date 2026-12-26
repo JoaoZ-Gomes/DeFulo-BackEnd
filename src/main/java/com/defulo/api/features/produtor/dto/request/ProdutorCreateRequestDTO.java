@@ -24,6 +24,6 @@ public record ProdutorCreateRequestDTO(
         String telefone,
 
         String propriedade,
-        
+
         Double areaTotal
 ) { }
